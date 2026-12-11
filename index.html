@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AV Line Diagram Generator</title>
+<meta name="claude:search" content="A tool for drawing AV signal line diagrams. Pick devices from a library of Barco ClickShare, Lumens, MuxLab, Neat, Insta360 and Lightware products, or add your own models with their ports to a saved product library. An optional assistant, with a choice of a mixed-brand, full Neat or full Lightware design style, drafts a diagram from a typed room description, or reads an uploaded floor plan to find meeting rooms and suggest products. Drag from one port to another to run an HDMI, USB-C, USB A-C, USB B-A, LAN or audio cable. It numbers a cable schedule, totals a bill of materials and exports the drawing as PNG or SVG. Similar to a signal-flow or wiring schematic in an AV design package.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precise, workmanlike, an AV integrator's tool
+   IDEA: the signal-flow drawing sheet handed to installers, plus the parts catalogue behind it
+   PICTURE: the live drawing sheet with title block and legend
+   COLOUR+TYPE: cobalt title strip, white sheet, one colour per cable type; Space Grotesk + Inter
+   LAYOUT: title strip, toolbar, sheet, context bar, product library, cable schedule, BOM */
+:root{color-scheme:light dark;--bg:light-dark(#eef2ff,#0a0d18);--pan:light-dark(#fff,#131a2c);--ink:light-dark(#0b1020,#e6e9f5);--mute:light-dark(#5b6478,#9aa3b8);--line:light-dark(#d4daea,#2a3350);--co:#1240e0;--ac:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--pan);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input,select{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--pan)}
+.pri{background:var(--co);color:#fff;border-color:var(--co)}.del{color:#c0262d}
+.band{padding:20px max(4vw,14px)}.note{color:var(--mute);font-size:13px;margin:0 0 12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--co);color:#fff;padding:16px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.top h1{font-size:clamp(22px,4vw,32px)}
+.top input{background:#ffffff1a;border-color:#fff6;color:#fff;flex:1 1 220px;max-width:420px}
+.top small{opacity:.85;font-size:13px;flex-basis:100%}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:12px max(4vw,14px);background:var(--pan);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.zoom{display:flex;gap:4px;margin-left:auto}.zoom button{width:44px;padding:0}
+@media(max-width:600px){.tools{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px;gap:6px;scrollbar-width:none}.tools>*{flex:none}.tools button{padding:0 12px}.zoom{margin-left:0}}
+</style>
+<header class="top"><h1>AV line diagram</h1><input id="title" aria-label="Project name" value="Boardroom 3.02"><small>Drag from one port to another to run a cable. Press and hold a device or a line, then drag to move it. Drag empty space to pan.</small></header>
+<nav class="tools"><button id="bAdd">+ Device</button><button class="pri" id="bAi">Assistant</button><button id="bUndo">Undo</button><button id="bExp">Export</button><button id="bOpen">Open project</button><input type="file" id="fOpen" accept=".json,application/json" hidden><button id="bSample">Sample room</button><button id="bClear">Clear</button><div class="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button></div></nav>
+
+<style>
+.wrap{overflow:auto;background:light-dark(#dfe5f5,#060912);padding:12px;max-height:72vh;-webkit-overflow-scrolling:touch}
+#sheet{display:block;background:#fff;box-shadow:0 2px 14px #0b102033;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:default}
+#sheet .dev{cursor:grab}#sheet .port{cursor:crosshair}#sheet .hit{cursor:move}#sheet.panning,#sheet.panning *,#sheet.dragging,#sheet.dragging *{cursor:grabbing}#sheet.wiring,#sheet.wiring *{cursor:crosshair}
+@media (pointer:coarse){#sheet .port{r:15px}}
+.bar{position:sticky;bottom:0;z-index:4;background:var(--pan);border-top:2px solid var(--co);padding:10px max(4vw,14px);display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:64px}
+.bar b{font-family:"Space Grotesk",sans-serif}.bar .grow{flex:1 1 200px;color:var(--mute);font-size:14px}
+</style>
+<main>
+<div class="wrap" id="wrap"><svg id="sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900"></svg></div>
+<div class="bar" id="bar"></div>
+</main>
+
+<style>
+.lib h2,.sch h2{font-size:24px;margin-bottom:4px}
+.lhead{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:10px}
+.status{font-size:13px;padding:6px 10px;border-radius:10px;background:light-dark(#e8edff,#1a2340);display:inline-block}
+.status.local{background:light-dark(#fff3e0,#3a2a10)}
+.search{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.search input{flex:1 1 220px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.chips button{flex:none}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--pan);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.card{display:flex;border:1px solid var(--line);border-radius:8px;background:var(--pan);overflow:hidden}
+.card .add{flex:1;text-align:left;padding:10px 12px;height:auto;border:0;border-radius:0;display:grid;gap:2px;background:none}
+.card .ed{border:0;border-left:1px solid var(--line);border-radius:0;font-size:13px;padding:0 10px;color:var(--co);background:none}
+.card b{font-family:"Space Grotesk",sans-serif;font-size:15px}.card span{font-size:13px;color:var(--mute)}
+.tag{font-size:11.5px;font-style:normal;justify-self:start;padding:1px 7px;border-radius:999px;margin-top:3px}
+.tag.ds{background:#dcfce7;color:#14532d}.tag.typ{background:#fef3c7;color:#713f12}.tag.you{background:#ede9fe;color:#4c1d95}
+.empty{color:var(--mute);font-size:14px;padding:12px 0}
+</style>
+<style>
+.ai h2{font-size:24px;margin-bottom:4px}
+.tabs{display:flex;gap:6px;margin:10px 0 12px;flex-wrap:wrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--pan);border-color:var(--ink)}
+.ai textarea{width:100%;min-height:110px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--pan);font:inherit;font-size:16px;color:inherit;resize:vertical}
+.ai textarea:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.ideas{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ideas button{min-height:36px;font-size:14px;border-radius:999px}
+.drop{display:grid;place-items:center;gap:6px;text-align:center;min-height:120px;border:2px dashed var(--line);border-radius:10px;padding:16px;cursor:pointer;background:var(--pan)}
+.drop input{max-width:100%}
+#fpPrev{max-width:100%;max-height:260px;border-radius:8px;border:1px solid var(--line);display:block;margin:10px 0;background:#fff}
+.think{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:14px;margin:12px 0}
+.think::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--co);border-right-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.prop{background:var(--pan);border:1px solid var(--line);border-left:4px solid var(--co);border-radius:10px;padding:14px 16px;margin-top:12px}
+.prop h3{font-family:"Space Grotesk",sans-serif;margin:0 0 6px;font-size:18px}
+.prop ul{margin:6px 0;padding-left:20px;font-size:14px}.prop li{margin:2px 0}
+.warn{color:light-dark(#8a4b00,#f5c26b);font-size:13px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:12px}
+.room{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:14px}
+.room h3{font-family:"Space Grotesk",sans-serif;margin:0;font-size:17px}.room .meta{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.pick{display:grid;grid-template-columns:24px minmax(0,1fr) 56px;gap:6px;align-items:start;font-size:14px;padding:4px 0;border-top:1px dashed var(--line)}
+.pick input[type=checkbox]{width:20px;height:20px;min-height:0;margin-top:2px}.pick input[type=number]{min-height:34px;padding:4px 6px;width:56px}
+.pick small{display:block;color:var(--mute);font-size:12.5px}
+.aihead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.tg{display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:500;cursor:pointer;min-height:44px}
+.tg input{appearance:none;-webkit-appearance:none;width:46px;height:28px;min-height:0;padding:0;border-radius:999px;background:var(--line);border:0;position:relative;cursor:pointer;transition:background .2s}
+.tg input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
+.tg input:checked{background:var(--co)}.tg input:checked::after{transform:translateX(18px)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--pan)}
+.seg button{border:0;border-radius:0;min-height:44px}.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-checked=true]{background:var(--co);color:#fff}
+.aiOff{font-size:14px;color:var(--mute);background:var(--pan);border-radius:8px;padding:10px 12px}
+</style>
+<section class="band ai" id="ai"><div class="aihead"><h2>Assistant</h2><label class="tg"><input type="checkbox" id="aiOn" checked><span>Use the assistant</span></label></div>
+<p class="note" id="aiOffNote" hidden>The assistant is off. You can still draw everything by hand.</p>
+<div id="aiBody">
+<p class="note">Describe a room, or upload a floor plan, and Claude proposes devices and cables from your product library. Nothing changes on the sheet until you apply it, and Undo takes it back.</p>
+<p style="margin:12px 0 6px;font-weight:600;font-size:14px">Design style</p>
+<div class="seg" role="radiogroup" aria-label="Design style"><button role="radio" aria-checked="true" data-style="usual">As usual</button><button role="radio" aria-checked="false" data-style="neat">Full Neat</button><button role="radio" aria-checked="false" data-style="lw">Full Lightware</button></div>
+<p class="note" id="styleNote" style="margin-top:6px"></p>
+<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="desc">Describe a room</button><button role="tab" aria-selected="false" data-tab="plan">Read a floor plan</button></div>
+<div id="tDesc"><textarea id="aiText" aria-label="Describe the room" placeholder="Boardroom for 12. Neat Bar Pro with two displays, Pad Pro on the table, ClickShare for guests, and a lobby screen fed over IP."></textarea>
+<div class="ideas"><button data-idea="Huddle room for 4 with an Insta360 Connect, Link 2 Pro camera, Wave speakerphone and one display.">Huddle room</button><button data-idea="Meeting room for 8: Neat Bar Gen 2, Neat Pad Gen 2, one display, ClickShare CX-30 into the Bar's HDMI input.">Meeting room</button><button data-idea="Training room: Neat Board Pro at the front, Lumens VC-TR61 tracking camera, MuxMeet ceiling mic, USB-C 2x1 switcher for presenters, HDMI over IP to a second display at the back.">Training room</button><button data-idea="Boardroom for 14: Lightware Taurus UCX-4x3-TPX-TX20 under the table for laptops and the room PC, HDMI-UCX-TPX-RX107 behind two displays, Insta360 Link 2 Pro camera and Wave speakerphone on USB, and the presentation also sent to a lobby display over Lightware TPN.">Lightware boardroom</button></div>
+<div class="row"><button class="pri" id="aiGo">Generate diagram</button></div></div>
+<div id="tPlan" hidden><label class="drop" id="fpDrop"><b>Choose a floor plan image</b><span class="note" style="margin:0">PNG or JPG. For a PDF plan, export or screenshot the page as an image first.</span><input type="file" id="fpFile" accept="image/png,image/jpeg,image/webp"></label>
+<img id="fpPrev" alt="Uploaded floor plan" hidden>
+<div class="row"><button class="pri" id="fpGo" disabled>Find meeting rooms</button></div></div>
+<p class="aiOff" id="aiOff" hidden></p>
+<div id="aiBusy" hidden><div class="think" id="aiMsg">Thinking. This can take up to a minute.</div><button id="aiStop">Stop</button></div>
+<div id="aiOut" aria-live="polite"></div>
+</div>
+</section>
+
+<section class="band lib" id="lib">
+<div class="lhead"><div><h2>Product library</h2><p class="note" style="margin:0">Green tags were checked against manufacturer datasheets or listings. Amber tags are typical layouts. Purple tags are products you added.</p></div><button class="pri" id="bNew">+ Add product</button></div>
+<span class="status local" id="status" role="status">Your products are saved in this browser.</span>
+<div class="search"><input id="q" type="search" placeholder="Search models, e.g. 500534 or Taurus" aria-label="Search products"></div>
+<div class="chips" id="brands"></div><div class="grid" id="models"></div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;background:var(--pan);border-radius:8px;overflow:hidden;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td input{width:80px;min-height:36px;text-align:right}td button{min-height:36px}
+.sw{display:inline-block;width:26px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+ul.bom{margin:0;padding:12px 16px;background:var(--pan);border-radius:8px;list-style:none;font-size:14px}ul.bom li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--line)}ul.bom li span:last-child{white-space:nowrap;font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section class="band sch"><div class="cols">
+<div><h2>Cable schedule</h2><p class="note">Cables are numbered in the order you draw them. Enter lengths in metres for the BOM.</p>
+<div class="row"><button id="bXlsx2">Download Excel</button><button id="bCsv">Copy schedule (CSV)</button></div>
+<table class="stack"><thead><tr><th>ID</th><th>From</th><th>To</th><th>Cable</th><th>Length (m)</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+<div><h2>Bill of materials</h2><p class="note">Totals update as you draw.</p><ul class="bom" id="bom"></ul></div>
+</div></section>
+
+<style>
+dialog{border:0;border-radius:12px;background:var(--pan);color:var(--ink);padding:20px;width:min(620px,94vw);max-height:90vh;box-shadow:0 10px 40px #0007}
+dialog::backdrop{background:#0b102099}
+dialog label{display:grid;gap:4px;margin-bottom:10px;font-size:14px;font-weight:500}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 110px;gap:10px}
+@media(max-width:560px){.g2{grid-template-columns:minmax(0,1fr)}}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px 44px;gap:6px;margin-bottom:6px}
+.prow button{padding:0}
+@media(max-width:480px){.prow{grid-template-columns:minmax(0,1fr) 92px 44px}.prow .sd{grid-column:1/3}}
+#pv{width:100%;aspect-ratio:14/9;border:1px solid var(--line);border-radius:6px;background:#fff}
+.xg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:12px}
+.xb{height:auto;text-align:left;padding:10px 12px;display:grid;gap:2px}.xb span{font-size:13px;opacity:.8}.xb b{font-family:"Space Grotesk",sans-serif}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--pan);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+<dialog id="dP"><form id="fP"><h2 id="pH" style="font-size:22px;margin-bottom:12px">Add product</h2>
+<div class="g2"><label>Brand<input id="pB" list="brandList" maxlength="30" required placeholder="Lightware"></label><label>Model<input id="pM" maxlength="50" required placeholder="Taurus UCX-4x3-HC40"></label><label>Tag prefix<input id="pT" maxlength="6" placeholder="UCX"></label></div>
+<datalist id="brandList"></datalist>
+<p style="margin:6px 0 4px;font-weight:600">Ports</p><p class="note">Put inputs on the left and outputs on the right. A port's type decides which cables can connect to it.</p>
+<div id="pRows"></div>
+<div class="row"><button type="button" id="pAdd">+ Add port</button></div>
+<div class="row" style="border-top:1px solid var(--line);padding-top:12px"><button class="pri" id="pSave" type="submit">Save product</button><button type="button" id="pCancel">Cancel</button><button type="button" class="del" id="pDel">Delete product</button></div></form></dialog>
+<dialog id="dExp"><h2 style="font-size:22px;margin-bottom:8px">Export</h2>
+<img id="pv" alt="Preview of the line diagram">
+<div class="xg">
+<button class="xb pri" id="bXlsx"><b>Excel (.xlsx)</b><span>Cable schedule, BOM with live formulas, every port, and the drawing</span></button>
+<button class="xb" id="bPdf"><b>PDF</b><span>Vector drawing plus schedule. Lines and text edit in Acrobat, Illustrator or Inkscape</span></button>
+<button class="xb" id="bJson"><b>Project file</b><span>Reopen it here later with Open project and keep editing</span></button>
+<button class="xb" id="bPng"><b>PNG image</b><span>High-resolution picture</span></button>
+<button class="xb" id="bSvgDl"><b>SVG</b><span>Vector drawing for design tools</span></button>
+</div>
+<div class="row"><button id="bSvg">Copy SVG code</button><button id="bX">Close</button></div><textarea id="fb" style="display:none;width:100%;min-height:120px" readonly></textarea></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const P=s=>s.split(';').map(x=>x.split(',').map(t=>t.trim()));
+const E=(id,brand,model,cat,v,ports,n)=>({id,brand,model,cat,v,ports:P(ports),n:n||''});
+const LIB=[
+E('ba-hubpro','Barco','ClickShare Hub Pro','HUB','ds','USB-C Wired share,usbc,L;USB-A 1,usba,L;USB-A 2,usba,L;USB-C 1,usbc,L;USB-C 2,usbc,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;USB-C Ctrl Panel,usbc,R;LAN,lan,R'),
+E('ba-hubcore','Barco','ClickShare Hub Core','HUB','ds','USB-C Wired share,usbc,L;USB-A,usba,L;USB-C,usbc,L;HDMI Out,hdmi,R;USB-C Ctrl Panel,usbc,R;LAN,lan,R'),
+E('ba-panel','Barco','ClickShare Control Panel','CP','ds','USB-C (Display end),usbc,L','Uses the 10 m USB-C AOC cable in the box'),
+E('ba-cx50','Barco','ClickShare CX-50 Gen2','CLK','ds','USB-C front (PC),usbc,L;USB-A 1,usba,L;USB-A 2,usba,L;HDMI Out,hdmi,R;USB-C rear,usbc,R;Audio Out,aud,R;LAN,lan,R'),
+E('ba-cx30','Barco','ClickShare CX-30 Gen2','CLK','ds','USB-C front,usbc,L;USB-A front,usba,L;HDMI Out,hdmi,R;LAN,lan,R'),
+E('ba-c10','Barco','ClickShare C-10 Gen2','CLK','ds','USB-C front,usbc,L;USB-A front,usba,L;HDMI Out,hdmi,R;LAN,lan,R'),
+E('lu-r31','Lumens','VC-R31 PTZ camera','CAM','ds','HDMI Out,hdmi,R;USB 3.0,usbb,R;LAN PoE,lan,R'),
+E('lu-tr61','Lumens','VC-TR61 tracking PTZ','CAM','ds','Audio In,aud,L;HDMI Out,hdmi,R;USB 3.0,usbb,R;LAN PoE+,lan,R'),
+E('lu-tr60a','Lumens','VC-TR60A tracking PTZ','CAM','ds','Ref USB (spkphone),usba,L;Line In,aud,L;HDMI Out,hdmi,R;USB 3.0,usbb,R;LAN PoE+,lan,R','Check the Ref USB connector type'),
+E('lu-tr41','Lumens','VC-TR41 tracking PTZ','CAM','ds','Audio In,aud,L;HDMI Out,hdmi,R;USB 3.0,usbb,R;LAN PoE,lan,R'),
+E('lu-ccpro','Lumens','CamConnect Pro AI-Box1','AIB','ds','USB 3.0 (camera),usba,L;USB 2.0,usba,L;HDMI Out (monitor),hdmi,R;USB-C Out (to PC),usbc,R;LAN,lan,R'),
+E('lu-n40e','Lumens','OIP-N40E AVoIP encoder','ENC','ds','HDMI In,hdmi,L;USB-C In (DP Alt),usbc,L;Audio In,aud,L;HDMI Loop Out,hdmi,R;Audio Out,aud,R;LAN PoE,lan,R'),
+E('lu-kb21','Lumens','VS-KB21 keyboard controller','KB','ds','LAN PoE,lan,R','RS-232/RS-422 ports not drawn'),
+E('mx-500789','MuxLab','DigiSign MXW 500789-V2','SIG','ds','LAN,lan,L;HDMI Out,hdmi,R'),
+E('mx-500813','MuxLab','Muximus Network Controller 500813','NC','typ','LAN,lan,R'),
+E('mx-500531','MuxLab','USB-C 2x1 Switcher 500531','SWR','ds','USB-C In 1,usbc,L;USB-C In 2,usbc,L;HDMI Out,hdmi,R;USB-C (host),usbc,R;USB-A 1,usba,R;USB-A 2,usba,R;Audio Out,aud,R','Check the USB port roles in the manual'),
+E('mx-500797','MuxLab','MuxMeet Ceiling Mic 500797','MIC','ds','Audio In,aud,L;USB-C Audio,usbc,R;LAN Uplink PoE,lan,R;LAN Cascade,lan,R;Audio Out,aud,R'),
+E('mx-500763','MuxLab','HDMI over IP TX 500763-TX','TX','ds','HDMI In,hdmi,L;LAN PoE,lan,R'),
+E('mx-500762','MuxLab','HDMI over IP RX 500762-RX-V2','RX','ds','LAN PoE,lan,L;HDMI Out,hdmi,R;USB-A,usba,R;Audio Out,aud,R'),
+E('mx-500534t','MuxLab','USB-C 4-Port Ext. TX 500534','TX','ds','USB-C Host,usbc,L;HDBT Out,lan,R;USB-C local,usbc,R;USB-A local 1,usba,R;USB-A local 2,usba,R'),
+E('mx-500534r','MuxLab','USB-C 4-Port Ext. RX 500534','RX','ds','HDBT In,lan,L;USB-C 1,usbc,R;USB-C 2,usbc,R;USB-A 1,usba,R;USB-A 2,usba,R'),
+E('mx-500536t','MuxLab','USB-C Dual HDMI Ext. TX 500536','TX','ds','USB-C Host 1,usbc,L;USB-C Host 2,usbc,L;HDBT Out,lan,R;USB-C local,usbc,R;USB-A 1,usba,R;USB-A 2,usba,R'),
+E('mx-500536r','MuxLab','USB-C Dual HDMI Ext. RX 500536','RX','ds','HDBT In,lan,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;USB-C,usbc,R;USB-A 1,usba,R;USB-A 2,usba,R'),
+E('mx-500550','MuxLab','Dante USB Audio 500550','DAN','ds','USB-B,usbb,L;Dante LAN PoE,lan,R'),
+E('mx-500551','MuxLab','Dante Analog Encoder 500551','DAN','ds','Analog In,aud,L;Dante LAN,lan,R'),
+E('mx-500552','MuxLab','Dante Analog Decoder 500552','DAN','ds','Dante LAN,lan,L;Analog Out,aud,R'),
+E('ne-barpro','Neat','Neat Bar Pro','CODEC','ds','HDMI In,hdmi,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;HDMI Out 3,hdmi,R;USB-C,usbc,R;LAN,lan,R;AUX (RJ45),lan,R'),
+E('ne-bar2','Neat','Neat Bar Gen 2','CODEC','ds','HDMI In,hdmi,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;USB-C,usbc,R;LAN,lan,R'),
+E('ne-board50','Neat','Neat Board 50"','BRD','ds','HDMI In,hdmi,L;HDMI Out,hdmi,R;USB-C,usbc,R;LAN,lan,R'),
+E('ne-boardpro','Neat','Neat Board Pro','BRD','ds','HDMI In,hdmi,L;HDMI Out,hdmi,R;USB-C (90W PD),usbc,R;LAN,lan,R;AUX (RJ45),lan,R'),
+E('ne-center','Neat','Neat Center','CAM','ds','LAN PoE,lan,R','USB-C is for debug only'),
+E('ne-padpro','Neat','Neat Pad Pro','TCH','ds','LAN PoE,lan,R','USB-C is for debug only'),
+E('ne-pad2','Neat','Neat Pad Gen 2','TCH','typ','LAN PoE,lan,R'),
+E('in-connect','Insta360','Insta360 Connect','VB','ds','HDMI In,hdmi,L;USB-A 2.0,usba,L;USB-A 3.0,usba,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;USB-C 3.0,usbc,R;LAN,lan,R'),
+E('in-wave','Insta360','Insta360 Wave','SPK','ds','USB-C,usbc,R'),
+E('in-link2pro','Insta360','Insta360 Link 2 Pro','CAM','ds','USB-C,usbc,R'),
+E('lw-ucx42','Lightware','Taurus UCX-4x2-HC40','UCX','typ','USB-C In 1,usbc,L;USB-C In 2,usbc,L;HDMI In 3,hdmi,L;HDMI In 4,hdmi,L;USB-B Host 3,usbb,L;USB-B Host 4,usbb,L;HDMI Out 1,hdmi,R;HDBT Out 2,lan,R;USB-A Hub 1,usba,R;USB-A Hub 2,usba,R;LAN,lan,R'),
+E('lw-ucx43tpn','Lightware','Taurus UCX-4x3-TPN-TX20','UCX','typ','USB-C In 1,usbc,L;USB-C In 2,usbc,L;HDMI In 3,hdmi,L;HDMI In 4,hdmi,L;USB-B Host 3,usbb,L;USB-B Host 4,usbb,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;TPN Out (10G),lan,R;USB-A 1,usba,R;USB-A 2,usba,R;USB-A 3,usba,R;USB-A 4,usba,R;LAN,lan,R;Audio Out,aud,R','AV over IP transmitter: TPN Out goes to a 10G switch. Check USB-A and LAN counts'),
+E('lw-ucx21tpn','Lightware','Taurus UCX-2x1-TPN-TX20','UCX','typ','USB-C In 1,usbc,L;HDMI In 2,hdmi,L;USB-B Host 2,usbb,L;TPN Out (10G),lan,R;USB-A 1,usba,R;USB-A 2,usba,R;LAN,lan,R;Audio Out,aud,R','No HDMI outputs. TPN Out goes to a 10G switch'),
+E('lw-ucx43tpnr','Lightware','Taurus UCX-4x3-TPN-TX30-R','UCX','typ','USB-C In 1,usbc,L;USB-C In 2,usbc,L;HDMI In 3,hdmi,L;HDMI In 4,hdmi,L;USB-B Host 3,usbb,L;USB-B Host 4,usbb,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;TPN Out (10G),lan,R;USB-A 1,usba,R;USB-A 2,usba,R;PoE+ Out 1,lan,R;PoE+ Out 2,lan,R;LAN,lan,R;Audio Out,aud,R','1RU rack transmitter, 2x 100W USB-C, 2x PoE+. Check port counts'),
+E('lw-ucx43tpx','Lightware','Taurus UCX-4x3-TPX-TX20','UCX','typ','USB-C In 1,usbc,L;USB-C In 2,usbc,L;HDMI In 3,hdmi,L;HDMI In 4,hdmi,L;USB-B Host 3,usbb,L;USB-B Host 4,usbb,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;TPX Out (direct),lan,R;USB-A 1,usba,R;USB-A 2,usba,R;USB-A 3,usba,R;USB-A 4,usba,R;LAN,lan,R;Audio Out,aud,R','Direct link to a TPX receiver, no switch. Can PoE-power the HDMI-UCX-TPX-RX107'),
+E('lw-ucx21tpx','Lightware','Taurus UCX-2x1-TPX-TX20','UCX','typ','USB-C In 1,usbc,L;HDMI In 2,hdmi,L;USB-B Host 2,usbb,L;TPX Out (direct),lan,R;USB-A 1,usba,R;USB-A 2,usba,R;LAN,lan,R;Audio Out,aud,R','Direct link to a TPX receiver, no switch'),
+E('lw-ucx43tpxr','Lightware','Taurus UCX-4x3-TPX-TX30-R','UCX','typ','USB-C In 1,usbc,L;USB-C In 2,usbc,L;HDMI In 3,hdmi,L;HDMI In 4,hdmi,L;USB-B Host 3,usbb,L;USB-B Host 4,usbb,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;TPX Out (direct),lan,R;USB-A 1,usba,R;USB-A 2,usba,R;PoE+ Out 1,lan,R;PoE+ Out 2,lan,R;LAN,lan,R;Audio Out,aud,R','1RU rack, direct link to a TPX receiver. Check port counts'),
+E('lw-ucxtpxrx','Lightware','HDMI-UCX-TPX-RX107','RX','typ','TPX In (PoE),lan,L;HDMI Out,hdmi,R;USB-A 1,usba,R;USB-A 2,usba,R;USB-A 3,usba,R;USB-A 4,usba,R;LAN 1,lan,R;LAN 2,lan,R;Audio Out,aud,R','Receiver for UCX-TPX transmitters, powered over the TPX link. Check LAN count'),
+E('lw-ucx33tpxrx','Lightware','Taurus UCX-3x3-TPX-RX20','RX','typ','TPX In,lan,L;HDMI In 1,hdmi,L;HDMI In 2,hdmi,L;USB-B Host 1,usbb,L;USB-B Host 2,usbb,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;HDMI Out 3,hdmi,R;USB-A 1,usba,R;USB-A 2,usba,R;LAN,lan,R;Audio Out,aud,R','Receiver with 2 local HDMI inputs and 3 outputs; works with all UCX-TPX transmitters'),
+E('lw-tpntx107','Lightware','HDMI-TPN-TX107','TX','ds','HDMI In,hdmi,L;TPN Out (PoE),lan,R;LAN,lan,R','AV over IP via a 10G switch, or point to point with TPX devices'),
+E('lw-tpnrx107','Lightware','HDMI-TPN-RX107','RX','ds','TPN In (PoE),lan,L;HDMI Out,hdmi,R;LAN 1,lan,R;LAN 2,lan,R','AV over IP via a 10G switch, or point to point with TPX devices'),
+E('lw-tpnrx107asr','Lightware','HDMI-TPN-RX107A-SR','RX','typ','TPN In (PoE),lan,L;HDMI Out,hdmi,R;Audio Out,aud,R;LAN 1,lan,R;LAN 2,lan,R','Scaling receiver, seamless switching, balanced audio out'),
+E('lw-tpnrx107d','Lightware','HDMI-TPN-RX107D','RX','typ','TPN In (PoE),lan,L;HDMI Out,hdmi,R;Dante Out,lan,R;LAN,lan,R','Dante/AES67 audio de-embedding. Check LAN count'),
+E('lw-tpnrx107au2k','Lightware','HDMI-TPN-RX107AU2K','RX','typ','TPN In (PoE+),lan,L;HDMI Out,hdmi,R;Audio Out,aud,R;USB-A 1,usba,R;USB-A 2,usba,R;LAN,lan,R','USB KVM receiver; pairs with HDMI-TPN-TX207AU2K'),
+E('lw-mmu','Lightware','TPN-MMU-X100 Matrix Management Unit','MMU','typ','LAN,lan,R','Manages TPN endpoints on the 10G network; one per TPN system'),
+E('lw-tpxtx107','Lightware','HDMI-TPX-TX107','TX','typ','HDMI In,hdmi,L;TPX Out,lan,R;LAN,lan,R','Point-to-point HDMI extender, no switch'),
+E('lw-tpxrx107','Lightware','HDMI-TPX-RX107','RX','typ','TPX In,lan,L;HDMI Out,hdmi,R;LAN,lan,R','Point-to-point HDMI extender, no switch'),
+E('lw-tx97','Lightware','HDMI-TPS-TX97','TX','typ','HDMI In,hdmi,L;HDBT Out,lan,R'),
+E('lw-rx97','Lightware','HDMI-TPS-RX97','RX','typ','HDBT In,lan,L;HDMI Out,hdmi,R'),
+E('g-disp','Generic','Display','DSP','typ','HDMI In 1,hdmi,L;HDMI In 2,hdmi,L;LAN,lan,L'),
+E('g-proj','Generic','Projector','PRJ','typ','HDMI In,hdmi,L;HDBT In,lan,L;LAN,lan,L'),
+E('g-lap','Generic','Laptop','LAP','typ','USB-C,usbc,R;HDMI Out,hdmi,R'),
+E('g-pc','Generic','Room PC','PC','typ','HDMI Out,hdmi,R;USB-C,usbc,R;USB-A 1,usba,R;USB-A 2,usba,R;LAN,lan,R'),
+E('g-sw','Generic','PoE network switch','NSW','typ','LAN 1,lan,L;LAN 2,lan,L;LAN 3,lan,L;LAN 4,lan,L;LAN 5,lan,R;LAN 6,lan,R;LAN 7,lan,R;LAN 8,lan,R'),
+E('g-sw10g','Generic','10G network switch (SDVoE)','NSW','typ','LAN 1,lan,L;LAN 2,lan,L;LAN 3,lan,L;LAN 4,lan,L;LAN 5,lan,R;LAN 6,lan,R;LAN 7,lan,R;LAN 8,lan,R','For Lightware TPN AV over IP: a 10GbE switch set up for SDVoE')
+];
+const LIBM=Object.fromEntries(LIB.map(l=>[l.id,l]));
+const BRANDS=['Barco','Lumens','MuxLab','Neat','Insta360','Lightware','Generic'];
+const HEAD={Barco:'#9f1d2b',Lumens:'#334155',MuxLab:'#7f1d1d',Neat:'#1e1b4b',Insta360:'#155e75',Lightware:'#9a3412',Generic:'#475569'};
+const PAL=['#334155','#0f5132','#9a3412','#1e1b4b','#7f1d1d','#155e75','#6b21a8','#854d0e'];
+const hc=b=>HEAD[b]||PAL[[...b].reduce((a,c)=>a+c.charCodeAt(0),0)%PAL.length];
+const NAME={hdmi:'HDMI',usbc:'USB-C',usba:'USB-A',usbb:'USB-B',lan:'RJ45 / LAN',aud:'Audio'};
+const SHORT={hdmi:'HDMI',usbc:'USB-C',usba:'USB-A',usbb:'USB-B',lan:'RJ45',aud:'Audio'};
+const PT={hdmi:'#1240e0',usbc:'#7c3aed',usba:'#ea580c',usbb:'#0e9f6e',lan:'#475569',aud:'#b45309'};
+const CAB={'HDMI':{c:'#1240e0',d:''},'USB-C':{c:'#7c3aed',d:'9 4'},'USB A-C':{c:'#ea580c',d:'9 3 2 3'},'USB B-A':{c:'#0e9f6e',d:'3 3'},'LAN':{c:'#475569',d:'14 5'},'Audio':{c:'#b45309',d:'1 4'}};
+const PAIR={'hdmi|hdmi':'HDMI','usbc|usbc':'USB-C','usba|usbc':'USB A-C','usba|usbb':'USB B-A','lan|lan':'LAN','aud|aud':'Audio'};
+const W=240,FONT='Inter, Arial, sans-serif',KEY='avlg-v2',PKEY='avlg-products';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+let drag=null,S,hist=[],sel=null,pend=null,zoom=1,brand='All',addOff=0,db=null,dl=null,mode='local',DBP=[],LOC=[],editing=null;
+const sheet=$('sheet'),wrap=$('wrap');
+
+// products
+function clean(id,o){if(!o||typeof id!=='string')return null;const ports=(Array.isArray(o.ports)?o.ports:[]).slice(0,40).map(p=>Array.isArray(p)?p:[p&&p.n,p&&p.t,p&&p.s]).filter(p=>typeof p[0]==='string'&&p[0].trim()&&NAME[p[1]]&&(p[2]==='L'||p[2]==='R')).map(p=>[p[0].trim().slice(0,22),p[1],p[2]]);
+ if(!ports.length)return null;return{id:id.slice(0,40),brand:String(o.brand||'Custom').slice(0,30),model:String(o.model||'Device').slice(0,50),cat:String(o.cat||'DEV').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'DEV',v:'you',ports,n:''}}
+const toDoc=p=>({brand:p.brand,model:p.model,cat:p.cat,ports:p.ports.map(x=>({n:x[0],t:x[1],s:x[2]}))});
+const USER=()=>{const ids=new Set(DBP.map(p=>p.id));return DBP.concat(LOC.filter(p=>!ids.has(p.id)))};
+const full=l=>l.model.startsWith(l.brand)?l.model:l.brand+' '+l.model;
+const lib=id=>LIBM[id]||DBP.find(l=>l.id===id)||LOC.find(l=>l.id===id);
+function saveLocal(){try{localStorage.setItem(PKEY,JSON.stringify(LOC.map(p=>({id:p.id,...toDoc(p)}))))}catch(e){}}
+function loadLocal(){try{LOC=(JSON.parse(localStorage.getItem(PKEY))||[]).map(o=>clean(o.id,o)).filter(Boolean)}catch(e){LOC=[]}
+ try{const old=JSON.parse(localStorage.getItem('avlg-v1'));if(old&&Array.isArray(old.custom))old.custom.forEach(o=>{const c=clean(o.id,o);if(c&&!LOC.some(x=>x.id===c.id))LOC.push(c)});saveLocal()}catch(e){}}
+function setMode(m){mode=m;const s=$('status');s.className='status'+(m==='shared'?'':' local');
+ s.textContent=m==='shared'?'Your products are saved to the shared library. Anyone you share this page with sees them.'+(LOC.filter(p=>!DBP.some(d=>d.id===p.id)).length?' Some products are still only in this browser: open one and tap Save to move it.':''):'Your products are saved in this browser. Open the page from its claude.ai link to keep them in the shared library.'}
+async function saveProd(p){if(db&&mode==='shared'){try{await db.collection('products').doc(p.id).set(toDoc(p));const i=DBP.findIndex(x=>x.id===p.id);if(i>=0)DBP[i]=p;else DBP.push(p);LOC=LOC.filter(x=>x.id!==p.id);saveLocal();return true}catch(e){toast('Could not save to the shared library. '+((e&&e.message)||''));return false}}
+ const i=LOC.findIndex(x=>x.id===p.id);if(i>=0)LOC[i]=p;else LOC.push(p);saveLocal();return true}
+async function delProd(id){if(db&&mode==='shared'&&DBP.some(x=>x.id===id)){try{await db.collection('products').doc(id).delete();DBP=DBP.filter(x=>x.id!==id)}catch(e){toast('Could not delete from the shared library. '+((e&&e.message)||''));return false}}
+ LOC=LOC.filter(x=>x.id!==id);saveLocal();return true}
+
+// sheet helpers
+const dev=u=>S.devices.find(d=>d.u===u);
+const rows=l=>Math.max(1,...['L','R'].map(s=>l.ports.filter(p=>p[2]===s).length));
+const H=l=>44+rows(l)*20+8;
+const okD=d=>d&&lib(d.lib);
+const okC=c=>{const a=dev(c.a[0]),b=dev(c.b[0]);return okD(a)&&okD(b)&&c.a[1]<lib(a.lib).ports.length&&c.b[1]<lib(b.lib).ports.length};
+function portXY(d,pi){const l=lib(d.lib),p=l.ports[pi];let k=0;for(let i=0;i<pi;i++)if(l.ports[i][2]===p[2])k++;return{x:d.x+(p[2]==='L'?0:W),y:d.y+54+k*20,s:p[2]==='L'?-1:1,t:p[1],n:p[0]}}
+const used=(u,p)=>S.cables.some(c=>(c.a[0]===u&&c.a[1]===p)||(c.b[0]===u&&c.b[1]===p));
+const cabType=(t1,t2)=>PAIR[[t1,t2].sort().join('|')];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function push(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3000)}
+function addDev(id,x,y){const l=lib(id),n=S.devices.filter(d=>okD(d)&&lib(d.lib).cat===l.cat).length+1;const d={u:'d'+(++S.k),lib:id,tag:l.cat+'-'+pad(n),x,y};S.devices.push(d);return d}
+function findSpot(id,px,py,skip){const h=H(lib(id)),Z=[{x:24,y:818,w:760,h:64},{x:1000,y:790,w:376,h:92}].concat(S.devices.filter(d=>okD(d)&&d.u!==skip).map(d=>({x:d.x-36,y:d.y-24,w:W+72,h:H(lib(d.lib))+48})));
+ let best=null,bd=1e12;for(let x=20;x<=1400-W-20;x+=20)for(let y=20;y<=880-h;y+=20){if(Z.some(z=>x<z.x+z.w&&x+W>z.x&&y<z.y+z.h&&y+h>z.y))continue;const dd=(x-px)**2+(y-py)**2;if(dd<bd){bd=dd;best={x,y}}}
+ return best}
+function showDev(d){const sc=sheet.clientWidth/1400,h=H(lib(d.lib));wrap.scrollTo({left:Math.max(0,(d.x+W/2)*sc-wrap.clientWidth/2+12),top:Math.max(0,(d.y+h/2)*sc-wrap.clientHeight/2+12),behavior:'smooth'})}
+function connect(a,b,type){S.n++;const c={id:'C'+pad(S.n),a,b,type,len:''};S.cables.push(c);return c}
+const pidx=(d,label)=>lib(d.lib).ports.findIndex(p=>p[0]===label);
+function fixTypes(){S.cables.forEach(c=>{if(!okC(c))return;const t=cabType(portXY(dev(c.a[0]),c.a[1]).t,portXY(dev(c.b[0]),c.b[1]).t);if(t)c.type=t})}
+
+function sample(){
+ S={title:'Boardroom 3.02',devices:[],cables:[],k:0,n:0};
+ const lap=addDev('g-lap',40,70),swr=addDev('mx-500531',380,60),bar=addDev('ne-barpro',720,60),d1=addDev('g-disp',1110,60),d2=addDev('g-disp',1110,240),
+ tx=addDev('mx-500763',1060,420),sw=addDev('g-sw',720,430),padp=addDev('ne-padpro',380,450),rx=addDev('mx-500762',720,640),d3=addDev('g-disp',1110,640);
+ const L=(d,p)=>[d.u,pidx(d,p)];
+ [[lap,'USB-C',swr,'USB-C In 1'],[swr,'HDMI Out',bar,'HDMI In'],[bar,'HDMI Out 1',d1,'HDMI In 1'],[bar,'HDMI Out 2',d2,'HDMI In 1'],[bar,'HDMI Out 3',tx,'HDMI In'],
+  [bar,'LAN',sw,'LAN 5'],[padp,'LAN PoE',sw,'LAN 1'],[tx,'LAN PoE',sw,'LAN 6'],[sw,'LAN 4',rx,'LAN PoE'],[rx,'HDMI Out',d3,'HDMI In 1']]
+ .forEach(([a,pa,b,pb])=>{const A=L(a,pa),B=L(b,pb);connect(A,B,cabType(lib(a.lib).ports[A[1]][1],lib(b.lib).ports[B[1]][1]))});
+}
+
+function route(c,i){
+ const A=portXY(dev(c.a[0]),c.a[1]),B=portXY(dev(c.b[0]),c.b[1]);
+ const off=((i%5)-2)*6,s1=A.x+A.s*18,s2=B.x+B.s*18;let d,lx,ly;
+ const o=+c.o||0;let ax='x';
+ if(A.s!==B.s&&((A.s===1&&s1<=s2)||(A.s===-1&&s1>=s2))){const mx=Math.max(Math.min(s1,s2),Math.min(Math.max(s1,s2),(s1+s2)/2+off+o));d=`M${A.x} ${A.y}H${mx}V${B.y}H${B.x}`;lx=mx;ly=(A.y+B.y)/2}
+ else if(A.s===B.s){const e=A.s===1?Math.max(s1,s2):Math.min(s1,s2),mx=A.s===1?Math.max(e,e+Math.abs(off)+o):Math.min(e,e-Math.abs(off)+o);d=`M${A.x} ${A.y}H${mx}V${B.y}H${B.x}`;lx=mx;ly=(A.y+B.y)/2}
+ else{const yc=(A.y+B.y)/2+off+o;d=`M${A.x} ${A.y}H${s1}V${yc}H${s2}V${B.y}H${B.x}`;lx=(s1+s2)/2;ly=yc;ax='y'}
+ return{d,lx,ly,ax}}
+
+const BG=`<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eef1f8" stroke-width="1"/></pattern></defs><rect width="1400" height="900" fill="#fff"/><rect width="1400" height="900" fill="url(#g)"/><rect x="8" y="8" width="1384" height="884" fill="none" stroke="#0b1020" stroke-width="1.5"/>`;
+function cablesSVG(){const out=[],skip=G&&G.mode==='wire'&&G.c;
+ S.cables.filter(okC).forEach((c,i)=>{if(c===skip)return;const r=route(c,i),st=CAB[c.type]||CAB.LAN,on=sel&&sel.c===c.id,lab=c.type==='USB A-C'?'A-C':c.type==='USB B-A'?'B-A':c.type;
+  out.push(`<g><path d="${r.d}" fill="none" stroke="${st.c}" stroke-width="${on?4:2.4}" stroke-dasharray="${st.d}" stroke-linejoin="round" stroke-linecap="round"/><path class="hit" data-c="${c.id}" d="${r.d}" fill="none" stroke="transparent" stroke-width="20"/>
+  <g pointer-events="none"><rect x="${r.lx-32}" y="${r.ly-9}" width="64" height="18" rx="9" fill="#fff" stroke="${st.c}" stroke-width="${on?2:1}"/><text x="${r.lx}" y="${r.ly+4}" text-anchor="middle" font-family="${FONT}" font-size="10.5" font-weight="600" fill="${st.c}">${c.id} ${esc(lab)}</text></g></g>`)});
+ return out.join('')}
+function devSVG(d){const l=lib(d.lib),h=H(l),on=sel&&sel.d===d.u,lift=G&&G.mode==='dev'&&G.d===d;
+  let g=`<g class="dev" data-u="${d.u}" transform="translate(${d.x},${d.y})"><rect x="${lift?7:3}" y="${lift?11:4}" width="${W}" height="${h}" rx="6" fill="${lift?'#0b102040':'#0b102018'}"/><rect width="${W}" height="${h}" rx="6" fill="#fff" stroke="${on?'#e0115f':'#0b1020'}" stroke-width="${on?2.6:1.3}"/>
+  <path d="M0 6a6 6 0 0 1 6-6h${W-12}a6 6 0 0 1 6 6v30H0z" fill="${hc(l.brand)}"/><text x="10" y="16" font-family="${FONT}" font-size="13" font-weight="700" fill="#fff">${esc(cut(d.tag,24))}</text><text x="10" y="30" font-family="${FONT}" font-size="10" fill="#fff" opacity=".85">${esc(cut(full(l),42))}</text>`;
+  const k={L:0,R:0};
+  l.ports.forEach((p,pi)=>{const y=54+k[p[2]]++*20,x=p[2]==='L'?0:W,u=used(d.u,pi),pd=pend&&pend[0]===d.u&&pend[1]===pi;
+   g+=`<text x="${p[2]==='L'?12:W-12}" y="${y+4}" text-anchor="${p[2]==='L'?'start':'end'}" font-family="${FONT}" font-size="10.5" fill="#0b1020">${esc(cut(p[0],20))}</text><circle cx="${x}" cy="${y}" r="${pd?7:5}" fill="${pd?'#e0115f':u?PT[p[1]]:'#fff'}" stroke="${PT[p[1]]}" stroke-width="2"/><circle class="port" data-u="${d.u}" data-p="${pi}" cx="${x}" cy="${y}" r="12" fill="transparent"/>`});
+  return g+'</g>'}
+function draw(){
+ const out=[BG,`<g id="lc">${cablesSVG()}</g>`];
+ const top=G&&G.mode==='dev'?G.d.u:sel&&sel.d;S.devices.filter(okD).sort((a,b)=>(a.u===top)-(b.u===top)).forEach(d=>out.push(devSVG(d)));
+ let lg=`<g transform="translate(24,818)"><rect width="760" height="64" fill="#fff" stroke="#0b1020"/><text x="12" y="20" font-family="${FONT}" font-size="11" font-weight="700" fill="#0b1020">CABLE LEGEND</text>`;
+ Object.entries(CAB).forEach(([n,s],i)=>{const x=12+i*124;lg+=`<line x1="${x}" y1="42" x2="${x+36}" y2="42" stroke="${s.c}" stroke-width="2.6" stroke-dasharray="${s.d}" stroke-linecap="round"/><text x="${x+42}" y="46" font-family="${FONT}" font-size="11" fill="#0b1020">${n}</text>`});
+ out.push(lg+'</g>');
+ const dt=new Date(),ds=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
+ out.push(`<g transform="translate(1000,790)"><rect width="376" height="92" fill="#fff" stroke="#0b1020" stroke-width="1.5"/><rect width="376" height="26" fill="#1240e0"/><text x="10" y="18" font-family="${FONT}" font-size="12" font-weight="700" fill="#fff">SIGNAL LINE DIAGRAM</text>
+ <text x="10" y="50" font-family="${FONT}" font-size="15" font-weight="700" fill="#0b1020">${esc(cut(S.title||'',40))}</text><line x1="0" y1="62" x2="376" y2="62" stroke="#0b1020"/><text x="10" y="80" font-family="${FONT}" font-size="11" fill="#0b1020">Date ${ds}</text><text x="150" y="80" font-family="${FONT}" font-size="11" fill="#0b1020">${S.devices.filter(okD).length} devices · ${S.cables.filter(okC).length} cables</text><text x="366" y="80" text-anchor="end" font-family="${FONT}" font-size="11" fill="#0b1020">AV-01</text></g>`);
+ out.push(`<g id="lx" pointer-events="none">${overlaySVG()}</g>`);
+ sheet.innerHTML=out.join('');
+}
+function live(){const lc=$('lc'),lx=$('lx');if(!lc||!lx){draw();return}lc.innerHTML=cablesSVG();lx.innerHTML=overlaySVG()}
+function overlaySVG(){let o='';const ring=(x,y,r,c,w,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f||'none'}" stroke="${c}" stroke-width="${w}"/>`;
+ if(G&&G.mode==='wire'){const F=G.F,t=G.tgt,p=G.p||F,col=t?(CAB[t.t]||CAB.LAN).c:'#e0115f',ex=t?t.x:p.x,ey=t?t.y:p.y;
+  G.cands.forEach(k=>{if(k.ok)o+=ring(k.x,k.y,9,'#16a34a',2)});
+  o+=`<path d="M${F.x} ${F.y}H${F.x+F.s*18}L${ex} ${ey}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/>`+ring(F.x,F.y,7,col,2,col);
+  if(t)o+=ring(t.x,t.y,13,'#16a34a',2.5,'#16a34a33')+`<rect x="${t.x-32}" y="${t.y-36}" width="64" height="20" rx="10" fill="${col}"/><text x="${t.x}" y="${t.y-22}" text-anchor="middle" font-family="${FONT}" font-size="11" font-weight="700" fill="#fff">${esc(t.t)}</text>`;
+  else if(G.bad)o+=ring(G.bad.x,G.bad.y,12,'#c0262d',2.5);
+  else o+=ring(p.x,p.y,6,col,2,'#fff');
+  return o}
+ if(pend)candidates(pend).forEach(k=>{if(k.ok)o+=ring(k.x,k.y,9,'#16a34a',2)});
+ if(sel&&sel.c){const c=S.cables.find(x=>x.id===sel.c);if(c&&okC(c))[c.a,c.b].forEach(a=>{const q=portXY(dev(a[0]),a[1]);o+=ring(q.x,q.y,10,'#e0115f',2.5)})}
+ return o}
+
+const lbl=a=>{const d=dev(a[0]);return okD(d)?d.tag+' · '+lib(d.lib).ports[a[1]][0]:'?'};
+function bar(){
+ const b=$('bar');
+ if(pend){const d=dev(pend[0]),p=lib(d.lib).ports[pend[1]];b.innerHTML=`<span class="grow">From <b>${esc(d.tag)} · ${esc(p[0])}</b> (${SHORT[p[1]]}). Now tap a port ringed in green.</span><button id="xP">Cancel</button>`;$('xP').onclick=()=>{pend=null;all()};return}
+ if(sel&&sel.d){const d=dev(sel.d);if(!okD(d)){sel=null;return bar()}const l=lib(d.lib);
+  b.innerHTML=`<label style="display:flex;gap:8px;align-items:center">Tag<input id="tg" value="${esc(d.tag)}" maxlength="14" style="width:130px"></label><span class="grow">${esc(full(l))}</span><button id="dup">Duplicate</button><button class="del" id="dd">Delete</button>`;
+  $('tg').onfocus=()=>push();$('tg').oninput=e=>{d.tag=e.target.value;draw();table();save()};
+  $('dup').onclick=()=>{push();const sp=findSpot(d.lib,d.x,d.y+H(lib(d.lib))+40)||{x:d.x+30,y:d.y+30};const n=addDev(d.lib,sp.x,sp.y);sel={d:n.u};all();showDev(n)};
+  $('dd').onclick=()=>{push();S.cables=S.cables.filter(c=>c.a[0]!==d.u&&c.b[0]!==d.u);S.devices=S.devices.filter(x=>x!==d);sel=null;all()};return}
+ if(sel&&sel.c){const c=S.cables.find(x=>x.id===sel.c);if(!c||!okC(c)){sel=null;return bar()}
+  b.innerHTML=`<span class="grow"><b>${c.id} ${esc(c.type)}</b> ${esc(lbl(c.a))} → ${esc(lbl(c.b))}<br>Drag either end to another port to re-route it, or drag the line to move it.</span>${c.o?'<button id="cr">Reset path</button>':''}<button class="del" id="cd">Delete</button>`;
+  if(c.o)$('cr').onclick=()=>{push();c.o=0;all()};$('cd').onclick=()=>{push();S.cables=S.cables.filter(x=>x!==c);sel=null;all()};return}
+ b.innerHTML=`<span class="grow">Drag from a port to another port to run a cable, or tap one port then another. Drag a device or a line to move it (on a touchscreen, press and hold first). Drag empty space to pan; pinch or Ctrl + scroll to zoom.</span>`;
+}
+
+function table(){
+ const cs=S.cables.filter(okC);
+ $('tb').innerHTML=cs.length?cs.map(c=>{const st=CAB[c.type]||CAB.LAN;return`<tr><td><b>${c.id}</b></td><td>${esc(lbl(c.a))}</td><td>${esc(lbl(c.b))}</td><td><span class="sw" style="border-color:${st.c};border-top-style:${st.d?'dashed':'solid'}"></span>${esc(c.type)}</td><td><input inputmode="decimal" data-len="${c.id}" value="${esc(c.len)}" aria-label="Length of ${c.id}"></td><td><button class="del" data-rm="${c.id}">Remove</button></td></tr>`}).join(''):`<tr><td colspan="6" style="color:var(--mute)">No cables yet. Drag from a port on the sheet to another port to add one.</td></tr>`;
+ bom()}
+function bom(){
+ const dv={},cb={};S.devices.filter(okD).forEach(d=>{const l=lib(d.lib),k=full(l);dv[k]=(dv[k]||0)+1});
+ S.cables.filter(okC).forEach(c=>{cb[c.type]=cb[c.type]||{n:0,m:0};cb[c.type].n++;cb[c.type].m+=parseFloat(c.len)||0});
+ $('bom').innerHTML=(Object.entries(dv).map(([k,n])=>`<li><span>${esc(k)}</span><span>× ${n}</span></li>`).join('')+Object.entries(cb).map(([k,v])=>`<li><span>${esc(k)} cable</span><span>× ${v.n}${v.m?` · ${+v.m.toFixed(1)} m`:''}</span></li>`).join(''))||'<li><span>Nothing on the sheet yet</span><span></span></li>'}
+function all(){draw();bar();table();save()}
+
+// library UI
+function libUI(){
+ const U=USER(),bs=[...new Set(['All',...BRANDS,...U.map(p=>p.brand)])];
+ if(!bs.includes(brand))brand='All';
+ $('brands').innerHTML=bs.map(b=>`<button aria-pressed="${b===brand}" data-b="${esc(b)}">${esc(b)}</button>`).join('');
+ $('brandList').innerHTML=bs.filter(b=>b!=='All'&&b!=='Generic').map(b=>`<option value="${esc(b)}">`).join('');
+ const q=$('q').value.trim().toLowerCase();
+ const list=U.concat(LIB).filter(l=>(brand==='All'||l.brand===brand)&&(!q||(l.brand+' '+l.model).toLowerCase().includes(q)));
+ const sum=l=>{const c={};l.ports.forEach(p=>c[p[1]]=(c[p[1]]||0)+1);return Object.entries(c).map(([t,n])=>SHORT[t]+(n>1?' ×'+n:'')).join(' · ')};
+ const TAG={ds:['ds','Datasheet-checked'],typ:['typ','Typical layout'],you:['you','Your product']};
+ $('models').innerHTML=list.length?list.map(l=>`<div class="card"><button class="add" data-add="${esc(l.id)}"><b>${esc(l.model)}</b><span>${esc(l.brand)} · ${esc(sum(l))}</span>${l.n?`<span>${esc(l.n)}</span>`:''}<em class="tag ${TAG[l.v][0]}">${TAG[l.v][1]}</em></button><button class="ed" data-ed="${esc(l.id)}">${l.v==='you'?'Edit':'Copy &amp; edit'}</button></div>`).join(''):`<p class="empty">No products match. Tap “+ Add product” to add it with its ports.</p>`;
+}
+$('brands').onclick=e=>{const b=e.target.closest('[data-b]');if(b){brand=b.dataset.b;libUI()}};
+$('q').oninput=()=>libUI();
+$('models').onclick=e=>{const ed=e.target.closest('[data-ed]');if(ed){openEditor(lib(ed.dataset.ed));return}
+ const b=e.target.closest('[data-add]');if(!b)return;push();const sc=sheet.clientWidth/1400,id=b.dataset.add;
+ const px=(wrap.scrollLeft+wrap.clientWidth/2)/sc-W/2,py=(wrap.scrollTop+wrap.clientHeight/3)/sc,spot=findSpot(id,px,py);
+ const d=addDev(id,spot?spot.x:Math.round(Math.max(20,Math.min(1400-W-20,px))/10)*10,spot?spot.y:Math.round(Math.max(20,Math.min(700,py))/10)*10);sel={d:d.u};all();
+ wrap.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>showDev(d),350);toast(spot?d.tag+' added to the sheet':d.tag+' added. The sheet is full, so drag devices to make room.')};
+
+// product editor
+const portRow=p=>`<div class="prow"><input aria-label="Port name" maxlength="22" value="${esc(p[0])}" placeholder="HDMI In 1" required><select aria-label="Port type">${Object.keys(NAME).map(t=>`<option value="${t}"${t===p[1]?' selected':''}>${NAME[t]}</option>`).join('')}</select><select class="sd" aria-label="Side"><option value="L"${p[2]==='L'?' selected':''}>Left · in</option><option value="R"${p[2]==='R'?' selected':''}>Right · out</option></select><button type="button" class="del" aria-label="Remove port" data-rmp>×</button></div>`;
+function openEditor(src){
+ const mine=src&&src.v==='you';editing=mine?src.id:null;
+ $('pH').textContent=mine?'Edit product':src?'Copy product':'Add product';
+ $('pB').value=src?src.brand:(brand!=='All'&&brand!=='Generic'?brand:'');$('pM').value=src?(mine?src.model:src.model+' (copy)'):'';$('pT').value=src?src.cat:'';
+ $('pRows').innerHTML=(src?src.ports:[['HDMI In','hdmi','L'],['HDMI Out','hdmi','R'],['LAN','lan','R']]).map(portRow).join('');
+ $('pDel').hidden=!mine;$('dP').showModal();(src?$('pM'):$('pB')).focus()}
+$('bNew').onclick=()=>openEditor(null);
+$('pAdd').onclick=()=>{$('pRows').insertAdjacentHTML('beforeend',portRow(['','hdmi','R']));$('pRows').lastElementChild.querySelector('input').focus()};
+$('pRows').onclick=e=>{if(e.target.closest('[data-rmp]')){if($('pRows').children.length>1)e.target.closest('.prow').remove();else toast('A product needs at least one port')}};
+$('pCancel').onclick=()=>$('dP').close();
+$('fP').onsubmit=async e=>{e.preventDefault();
+ const ports=[...$('pRows').children].map(r=>{const f=r.querySelectorAll('input,select');return[f[0].value.trim(),f[1].value,f[2].value]}).filter(p=>p[0]);
+ const p=clean(editing||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),{brand:$('pB').value.trim(),model:$('pM').value.trim(),cat:$('pT').value.trim()||$('pM').value.trim().slice(0,3),ports});
+ if(!p){toast('Add at least one named port');return}
+ if(editing){const old=lib(editing),inUse=S.devices.some(d=>d.lib===editing);if(inUse&&old&&p.ports.length<old.ports.length)toast('Cables on removed ports are hidden')}
+ $('pSave').disabled=true;const ok=await saveProd(p);$('pSave').disabled=false;
+ if(ok){$('dP').close();brand=p.brand;libUI();all();toast(editing?'Product updated':'Product added to your library')}};
+$('pDel').onclick=async()=>{if(!editing)return;const n=S.devices.filter(d=>d.lib===editing).length;
+ if(n&&$('pDel').dataset.arm!==editing){$('pDel').dataset.arm=editing;$('pDel').textContent=`Delete, and remove ${n} from the sheet`;return}
+ $('pDel').dataset.arm='';$('pDel').textContent='Delete product';
+ if(await delProd(editing)){push();const gone=new Set(S.devices.filter(d=>d.lib===editing).map(d=>d.u));S.devices=S.devices.filter(d=>!gone.has(d.u));S.cables=S.cables.filter(c=>!gone.has(c.a[0])&&!gone.has(c.b[0]));$('dP').close();libUI();all();toast('Product deleted')}};
+$('dP').addEventListener('close',()=>{$('pDel').dataset.arm='';$('pDel').textContent='Delete product'});
+
+// pointer handling: drag from a port to run or re-route a cable, drag a device or a line to move it (on touch, press and hold first), drag empty space to pan, pinch or Ctrl + scroll to zoom
+const svgPt=e=>{const p=sheet.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sheet.getScreenCTM().inverse())};
+const scl=()=>sheet.getBoundingClientRect().width/1400||1;
+const ptrs=new Map(),HOLD=220;let G=null,Z=null,raf=0;
+const keep=s=>{hist.push(s);if(hist.length>60)hist.shift()};
+const cableAt=(u,p)=>S.cables.find(c=>okC(c)&&((c.a[0]===u&&c.a[1]===p)||(c.b[0]===u&&c.b[1]===p)));
+function hitInfo(el){const f=s=>el&&el.closest?el.closest(s):null;let n=f('.port');if(n)return{t:'port',u:n.dataset.u,p:+n.dataset.p};n=f('.hit');if(n)return{t:'cab',c:n.dataset.c};n=f('.dev');if(n)return{t:'dev',u:n.dataset.u};return{t:'bg'}}
+function candidates(from,mc,end){const A=portXY(dev(from[0]),from[1]),out=[];
+ S.devices.filter(okD).forEach(d=>lib(d.lib).ports.forEach((p,pi)=>{if(d.u===from[0]&&pi===from[1])return;
+  const own=!!mc&&mc[end][0]===d.u&&mc[end][1]===pi,q=portXY(d,pi),t=cabType(A.t,q.t),busy=used(d.u,pi)&&!own;
+  out.push({u:d.u,p:pi,x:q.x,y:q.y,t,ty:q.t,busy,ok:!!t&&!busy})}));return out}
+const schedule=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+function begin(m){const g=G,i=g.info;clearTimeout(g.timer);g.mode=m;
+ if(m==='dev'){const d=dev(i.u);if(!okD(d))return begin('pan');g.d=d;g.snap=JSON.stringify(S);g.dx=g.s0.x-d.x;g.dy=g.s0.y-d.y;pend=null;sel={d:d.u};draw();bar();g.el=sheet.querySelector(`.dev[data-u="${d.u}"]`);sheet.classList.add('dragging');return}
+ if(m==='seg'){const c=S.cables.find(x=>x.id===i.c);if(!c||!okC(c))return begin('pan');g.c=c;g.snap=JSON.stringify(S);g.o0=+c.o||0;g.ax=route(c,S.cables.filter(okC).indexOf(c)).ax;pend=null;sel={c:c.id};draw();bar();sheet.classList.add('dragging');return}
+ if(m==='wire'){const c=cableAt(i.u,i.p);if(c){const atA=c.a[0]===i.u&&c.a[1]===i.p;g.c=c;g.end=atA?'a':'b';g.from=atA?c.b:c.a}else g.from=[i.u,i.p];
+  g.F=portXY(dev(g.from[0]),g.from[1]);g.cands=candidates(g.from,g.c,g.end);pend=null;sel=null;draw();bar();sheet.classList.add('wiring');return}
+ g.wy=window.scrollY;sheet.classList.add('panning')}
+function frame(){raf=0;const g=G;if(!g||g.mode==='wait')return;
+ if(g.mode==='pan'){const ty=g.st-(g.ly-g.y0);wrap.scrollLeft=g.sl-(g.lx-g.x0);wrap.scrollTop=ty;window.scrollTo(window.scrollX,g.wy+ty-wrap.scrollTop);return}
+ const r=wrap.getBoundingClientRect(),E=40,vx=g.lx<r.left+E?-12:g.lx>r.right-E?12:0,vy=g.ly<r.top+E?-12:g.ly>r.bottom-E?12:0;let again=false;
+ if(vx||vy){const a=wrap.scrollLeft,b=wrap.scrollTop;wrap.scrollLeft+=vx;wrap.scrollTop+=vy;again=wrap.scrollLeft!==a||wrap.scrollTop!==b}
+ const s=svgPt({clientX:g.lx,clientY:g.ly});
+ if(g.mode==='dev'){const d=g.d;d.x=Math.max(10,Math.min(1390-W,s.x-g.dx));d.y=Math.max(10,Math.min(860,s.y-g.dy));g.moved=true;if(g.el)g.el.setAttribute('transform',`translate(${d.x},${d.y})`);live()}
+ else if(g.mode==='seg'){g.c.o=Math.round(g.o0+(g.ax==='x'?s.x-g.s0.x:s.y-g.s0.y));live()}
+ else if(g.mode==='wire'){g.p=s;const R=Math.max(18,26/scl());let best=null,bd=R*R,bad=null,bb=R*R;
+  g.cands.forEach(k=>{const dd=(k.x-s.x)**2+(k.y-s.y)**2;if(k.ok){if(dd<bd){bd=dd;best=k}}else if(dd<bb){bb=dd;bad=k}});g.tgt=best;g.bad=best?null:bad;live()}
+ if(again)schedule()}
+sheet.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ e.preventDefault();const ae=document.activeElement;if(ae&&ae!==document.body&&ae.blur&&ae.matches&&ae.matches('input,select,textarea'))ae.blur();
+ try{sheet.setPointerCapture(e.pointerId)}catch(_){}
+ ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size===2&&e.pointerType==='touch'&&(!G||G.mode==='wait'||G.mode==='pan')){if(G)clearTimeout(G.timer);G=null;sheet.classList.remove('panning');
+  const[a,b]=[...ptrs.values()],r=wrap.getBoundingClientRect(),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;Z={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:zoom,ux:(wrap.scrollLeft+mx-r.left)/zoom,uy:(wrap.scrollTop+my-r.top)/zoom};return}
+ if(G||Z)return;
+ const info=hitInfo(e.target),g={id:e.pointerId,touch:e.pointerType==='touch',x0:e.clientX,y0:e.clientY,lx:e.clientX,ly:e.clientY,s0:svgPt(e),info,mode:'wait',sl:wrap.scrollLeft,st:wrap.scrollTop};G=g;
+ if(g.touch&&(info.t==='dev'||info.t==='cab'))g.timer=setTimeout(()=>{if(G===g&&g.mode==='wait'){begin(info.t==='dev'?'dev':'seg');try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}}},HOLD)});
+window.addEventListener('pointermove',e=>{const q=ptrs.get(e.pointerId);if(!q)return;q.x=e.clientX;q.y=e.clientY;
+ if(Z){if(ptrs.size<2)return;const[a,b]=[...ptrs.values()],r=wrap.getBoundingClientRect(),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;setZ(Z.z0*Math.hypot(a.x-b.x,a.y-b.y)/Z.d0);wrap.scrollLeft=Z.ux*zoom-(mx-r.left);wrap.scrollTop=Z.uy*zoom-(my-r.top);return}
+ const g=G;if(!g||e.pointerId!==g.id)return;g.lx=e.clientX;g.ly=e.clientY;
+ if(g.mode==='wait'){if(Math.hypot(g.lx-g.x0,g.ly-g.y0)<(g.touch?8:4))return;const t=g.info.t;begin(t==='port'?'wire':(t==='bg'||g.touch)?'pan':t==='dev'?'dev':'seg')}
+ schedule()});
+function up(e){if(!ptrs.delete(e.pointerId))return;
+ if(Z){if(ptrs.size<2)Z=null;return}
+ const g=G;if(!g||e.pointerId!==g.id)return;clearTimeout(g.timer);
+ if(raf){cancelAnimationFrame(raf);raf=0;if(e.type!=='pointercancel'&&g.mode!=='pan')frame();if(raf){cancelAnimationFrame(raf);raf=0}}
+ G=null;sheet.classList.remove('dragging','panning','wiring');
+ if(e.type==='pointercancel'){if(g.snap)S=JSON.parse(g.snap);all();return}
+ if(g.mode==='wait')return tap(g.info);
+ if(g.mode==='dev'){const d=g.d;if(g.moved){d.x=Math.max(10,Math.min(1390-W,Math.round(d.x/10)*10));d.y=Math.max(10,Math.min(860,Math.round(d.y/10)*10));keep(g.snap)}all();return}
+ if(g.mode==='seg'){const c=g.c;c.o=Math.round((+c.o||0)/5)*5;if(c.o!==g.o0)keep(g.snap);all();return}
+ if(g.mode==='wire')endWire(g)}
+window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+function endWire(g){const t=g.tgt,c=g.c;
+ if(!t){all();if(g.bad)toast(g.bad.t?'That port already has a cable. Move or remove that cable first.':`${SHORT[g.F.t]} to ${SHORT[g.bad.ty]} isn't one of your cable types. Add an adapter or extender.`);else if(c)toast('Drop the cable end on a port ringed in green to move it.');return}
+ if(c){if(c[g.end][0]===t.u&&c[g.end][1]===t.p){sel={c:c.id};all();return}push();c[g.end]=[t.u,t.p];c.type=t.t;c.o=0;sel={c:c.id};all();toast(`${c.id} moved to ${lbl(c[g.end])}`);return}
+ push();const n=connect(g.from,[t.u,t.p],t.t);sel={c:n.id};all();toast(`${n.id} ${t.t} added`)}
+function tap(i){
+ if(i.t==='port'){const u=i.u,p=i.p;
+  if(!pend){const c=cableAt(u,p);if(c){sel={c:c.id};draw();bar();return}pend=[u,p];sel=null;draw();bar();return}
+  if(pend[0]===u&&pend[1]===p){pend=null;draw();bar();return}
+  if(used(u,p)){toast('That port already has a cable.');return}
+  const A=portXY(dev(pend[0]),pend[1]),B=portXY(dev(u),p),t=cabType(A.t,B.t);
+  if(!t){toast(`${SHORT[A.t]} to ${SHORT[B.t]} isn't one of your cable types. Add an adapter or extender.`);return}
+  push();const c=connect(pend,[u,p],t);pend=null;sel={c:c.id};all();toast(`${c.id} ${t} added`);return}
+ if(i.t==='cab'){sel={c:i.c};pend=null;draw();bar();return}
+ if(i.t==='dev'){sel={d:i.u};pend=null;draw();bar();return}
+ if(pend||sel){pend=null;sel=null;draw();bar()}}
+sheet.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+sheet.addEventListener('contextmenu',e=>e.preventDefault());
+wrap.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=wrap.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top,ux=(wrap.scrollLeft+ox)/zoom,uy=(wrap.scrollTop+oy)/zoom;setZ(zoom*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.008));wrap.scrollLeft=ux*zoom-ox;wrap.scrollTop=uy*zoom-oy},{passive:false});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&pend&&!document.querySelector('dialog[open]')){pend=null;draw();bar()}});
+
+// tools
+$('tb').addEventListener('input',e=>{const id=e.target.dataset.len;if(!id)return;const c=S.cables.find(x=>x.id===id);c.len=e.target.value.replace(/[^\d.]/g,'');bom();save()});
+$('tb').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;push();S.cables=S.cables.filter(c=>c.id!==id);if(sel&&sel.c===id)sel=null;all()});
+$('title').oninput=e=>{S.title=e.target.value;draw();save()};
+$('bAdd').onclick=()=>$('lib').scrollIntoView({behavior:'smooth'});
+$('bUndo').onclick=()=>{if(!hist.length){toast('Nothing to undo');return}S=JSON.parse(hist.pop());sel=null;pend=null;$('title').value=S.title;all()};
+$('bSample').onclick=()=>{push();sample();sel=null;pend=null;$('title').value=S.title;all();toast('Sample room loaded. Undo restores your drawing.')};
+$('bClear').onclick=()=>{push();S.devices=[];S.cables=[];S.n=0;sel=null;pend=null;all();toast('Sheet cleared. Undo brings it back.')};
+const setZ=z=>{zoom=Math.max(.3,Math.min(2,z));sheet.style.width=1400*zoom+'px';sheet.style.height=900*zoom+'px'};
+$('zIn').onclick=()=>setZ(zoom*1.2);$('zOut').onclick=()=>setZ(zoom/1.2);
+
+const fname=ext=>((S.title||'line-diagram').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'line-diagram')+'.'+ext;
+const svgStr=()=>{const keep=sel,kp=pend;sel=null;pend=null;draw();const c=sheet.cloneNode(true);sel=keep;pend=kp;draw();c.removeAttribute('style');c.setAttribute('width','2800');c.setAttribute('height','1800');c.querySelectorAll('.hit,.port').forEach(n=>n.remove());return new XMLSerializer().serializeToString(c)};
+function renderPng(){return new Promise(res=>{const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgStr()),im=new Image();
+ im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=2800;cv.height=1800;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2800,1800);x.drawImage(im,0,0);cv.toBlob(b=>res({blob:b,url:cv.toDataURL('image/png')}),'image/png')}catch(e){res({blob:null,url})}};im.onerror=()=>res({blob:null,url});im.src=url})}
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){const f=$('fb');f.value=t;f.style.display='block';f.select();toast('Copy is blocked here. Select the text below and copy it.')}}
+async function dlSave(filename,data){if(!dl){toast('Downloads work when the page is opened from its claude.ai link.');return}
+ try{await dl.save({filename,data});toast('Saved '+filename)}catch(e){const c=e&&e.code;toast(c==='declined'?'Download cancelled':c==='host_unavailable'?'This app cannot save files. Open the page in a browser.':c==='rate_limited'?'Another download is waiting. Try again in a moment.':'Download unavailable here')}}
+const csv=()=>[['ID','From','To','Cable','Length (m)'],...S.cables.filter(okC).map(c=>[c.id,lbl(c.a),lbl(c.b),c.type,c.len])].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+const end=a=>{const d=dev(a[0]),l=lib(d.lib);return{tag:d.tag,port:l.ports[a[1]][0],dev:full(l)}};
+
+// zip (stored) for xlsx
+const enc=new TextEncoder();
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){const parts=[],cen=[];let off=0;
+ for(const f of files){const nm=enc.encode(f.name),da=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(da);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,33,true);h.setUint32(14,crc,true);h.setUint32(18,da.length,true);h.setUint32(22,da.length,true);h.setUint16(26,nm.length,true);
+  parts.push(new Uint8Array(h.buffer),nm,da);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,33,true);c.setUint32(16,crc,true);c.setUint32(20,da.length,true);c.setUint32(24,da.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+da.length}
+ const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+
+// xlsx
+const xe=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const NSM='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+function sheetXML(rows,o={}){
+ const body=rows.map((row,ri)=>`<row r="${ri+1}">${row.map((c,ci)=>{if(c==null||c==='')return'';const x=typeof c==='object'?c:{v:c},ref=colL(ci)+(ri+1),st=x.s?` s="${x.s}"`:'';
+  if(x.f!=null)return`<c r="${ref}"${st}><f>${xe(x.f)}</f><v>${+x.v||0}</v></c>`;
+  if(typeof x.v==='number')return`<c r="${ref}"${st}><v>${x.v}</v></c>`;
+  if(x.v==null||x.v==='')return`<c r="${ref}"${st}/>`;
+  return`<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xe(x.v)}</t></is></c>`}).join('')}</row>`).join('');
+ return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet ${NSM}>${o.freeze?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${o.freeze}" topLeftCell="A${o.freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`:''}<sheetFormatPr defaultRowHeight="15"/>${o.cols?`<cols>${o.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:''}<sheetData>${body}</sheetData>${o.filter?`<autoFilter ref="${o.filter}"/>`:''}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" paperSize="8" fitToHeight="0"/>${o.drawing?'<drawing r:id="rId1"/>':''}</worksheet>`}
+async function buildXlsx(){
+ const png=await renderPng();const pngBytes=png.blob?new Uint8Array(await png.blob.arrayBuffer()):null;
+ const cs=S.cables.filter(okC),title=S.title||'Line diagram',H=(...a)=>a.map(v=>({v,s:1}));
+ const sched=[[{v:title+' — cable schedule',s:4}],[{v:'Lengths in metres. Edit any cell: the BOM sheet totals update by themselves.',s:5}],H('Cable ID','From device','From port','To device','To port','Cable type','Length (m)','Notes')];
+ cs.forEach(c=>{const a=end(c.a),b=end(c.b),L=parseFloat(c.len);sched.push([{v:c.id,s:2},{v:a.tag,s:2},{v:a.port,s:2},{v:b.tag,s:2},{v:b.port,s:2},{v:c.type,s:2},isNaN(L)?{v:'',s:3}:{v:L,s:3},{v:'',s:2}])});
+ const last=Math.max(3,sched.length);
+ const dv={},types=Object.keys(CAB);S.devices.filter(okD).forEach(d=>{const k=full(lib(d.lib));dv[k]=(dv[k]||0)+1});
+ const bom=[[{v:title+' — bill of materials',s:4}],[{v:'Cable quantities and lengths are formulas that read the Cable schedule sheet.',s:5}],H('Item','Kind','Qty','Total length (m)')];
+ Object.entries(dv).forEach(([k,n])=>bom.push([{v:k,s:2},{v:'Device',s:2},{v:n,s:6},{v:'',s:3}]));
+ types.forEach(t=>{const n=cs.filter(c=>c.type===t).length,m=cs.filter(c=>c.type===t).reduce((a,c)=>a+(parseFloat(c.len)||0),0);
+  bom.push([{v:t+' cable',s:2},{v:'Cable',s:2},{f:`COUNTIF('Cable schedule'!$F$4:$F$2000,"${t}")`,v:n,s:6},{f:`SUMIF('Cable schedule'!$F$4:$F$2000,"${t}",'Cable schedule'!$G$4:$G$2000)`,v:m,s:3}])});
+ const devs=[[{v:title+' — devices and ports',s:4}],[{v:'One row per port, with the cable connected to it.',s:5}],H('Tag','Brand','Model','Port','Side','Connector','Cable ID','Connected to')];
+ S.devices.filter(okD).forEach(d=>{const l=lib(d.lib);l.ports.forEach((p,pi)=>{const c=cs.find(c=>(c.a[0]===d.u&&c.a[1]===pi)||(c.b[0]===d.u&&c.b[1]===pi));let to='';if(c){const o=c.a[0]===d.u&&c.a[1]===pi?c.b:c.a,e=end(o);to=e.tag+' · '+e.port}
+  devs.push([{v:d.tag,s:2},{v:l.brand,s:2},{v:l.model,s:2},{v:p[0],s:2},{v:p[2]==='L'?'In (left)':'Out (right)',s:2},{v:SHORT[p[1]],s:2},{v:c?c.id:'',s:2},{v:to,s:2}])})});
+ const diag=[[{v:title+' — line diagram',s:4}],[{v:pngBytes?'Picture of the drawing. The other sheets hold the editable data.':'The drawing picture could not be made in this browser. The other sheets hold the data.',s:5}]];
+ const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${[1,2,3,4].map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${pngBytes?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':''}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+ const R=(id,type,target)=>`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/${type}" Target="${target}"/>`,RS=x=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${x}</Relationships>`;
+ const names=['Diagram','Cable schedule','BOM','Devices and ports'];
+ const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook ${NSM}><bookViews><workbookView activeTab="0"/></bookViews><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">'Cable schedule'!$A$3:$H$${last}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
+ const st=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="16"/><color rgb="FF0B1020"/><name val="Calibri"/><family val="2"/></font><font><i/><sz val="10"/><color rgb="FF5B6478"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1240E0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD4DAEA"/></left><right style="thin"><color rgb="FFD4DAEA"/></right><top style="thin"><color rgb="FFD4DAEA"/></top><bottom style="thin"><color rgb="FFD4DAEA"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ const now=new Date().toISOString().replace(/\.\d+Z$/,'Z');
+ const core=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xe(title)}</dc:title><dc:creator>AV line diagram</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created></cp:coreProperties>`;
+ const files=[{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:RS(R('rId1','officeDocument/2006/relationships/officeDocument','xl/workbook.xml')+R('rId2','package/2006/relationships/metadata/core-properties','docProps/core.xml'))},{name:'docProps/core.xml',data:core},
+  {name:'xl/workbook.xml',data:wb},{name:'xl/_rels/workbook.xml.rels',data:RS([1,2,3,4].map(i=>R('rId'+i,'officeDocument/2006/relationships/worksheet',`worksheets/sheet${i}.xml`)).join('')+R('rId5','officeDocument/2006/relationships/styles','styles.xml'))},{name:'xl/styles.xml',data:st},
+  {name:'xl/worksheets/sheet1.xml',data:sheetXML(diag,{cols:[12],drawing:!!pngBytes})},
+  {name:'xl/worksheets/sheet2.xml',data:sheetXML(sched,{cols:[10,16,22,16,22,12,12,28],freeze:3,filter:`A3:H${last}`})},
+  {name:'xl/worksheets/sheet3.xml',data:sheetXML(bom,{cols:[44,10,8,18],freeze:3})},
+  {name:'xl/worksheets/sheet4.xml',data:sheetXML(devs,{cols:[12,12,30,22,12,12,10,28],freeze:3})}];
+ if(pngBytes){const cx=1400*9525,cy=900*9525;
+  files.push({name:'xl/worksheets/_rels/sheet1.xml.rels',data:RS(R('rId1','officeDocument/2006/relationships/drawing','../drawings/drawing1.xml'))},
+  {name:'xl/drawings/drawing1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Line diagram"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`},
+  {name:'xl/drawings/_rels/drawing1.xml.rels',data:RS(R('rId1','officeDocument/2006/relationships/image','../media/image1.png'))},{name:'xl/media/image1.png',data:pngBytes})}
+ return zip(files)}
+
+// pdf (vector, standard Helvetica so text stays editable)
+const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+const WIN={'·':183,'…':133,'—':151,'–':150,'×':215,'‘':145,'’':146,'“':147,'”':148,'•':149,'€':128};
+const SPW={'·':278,'…':1000,'—':1000,'–':556,'×':584};
+function pstr(s){let o='';for(const ch of String(s)){let c=WIN[ch]||ch.codePointAt(0);if(!WIN[ch]&&(c>255||(c>126&&c<160)||c<32))c=63;o+=c===40||c===41||c===92?'\\'+String.fromCharCode(c):c>126?'\\'+c.toString(8).padStart(3,'0'):String.fromCharCode(c)}return'('+o+')'}
+function tw(s,size,b){const t=b?HB:HW;let w=0;for(const ch of String(s)){const c=ch.codePointAt(0);w+=c>=32&&c<=126?t[c-32]:SPW[ch]||556}return w*size/1000}
+function fit(s,max,size,b){s=String(s);if(tw(s,size,b)<=max)return s;while(s.length>1&&tw(s+'…',size,b)>max)s=s.slice(0,-1);return s+'…'}
+const F=v=>{const r=Math.round(v*100)/100;return Object.is(r,-0)?'0':String(r)};
+const RGB=(h,op)=>{h=h.replace('#','');return[0,2,4].map(i=>(parseInt(h.substr(i,2),16)/255).toFixed(3)).join(' ')+' '+op};
+function rrect(x,y,w,h,r){const k=.5523*r;return[`${F(x+r)} ${F(y)} m`,`${F(x+w-r)} ${F(y)} l`,`${F(x+w-r+k)} ${F(y)} ${F(x+w)} ${F(y+r-k)} ${F(x+w)} ${F(y+r)} c`,`${F(x+w)} ${F(y+h-r)} l`,`${F(x+w)} ${F(y+h-r+k)} ${F(x+w-r+k)} ${F(y+h)} ${F(x+w-r)} ${F(y+h)} c`,`${F(x+r)} ${F(y+h)} l`,`${F(x+r-k)} ${F(y+h)} ${F(x)} ${F(y+h-r+k)} ${F(x)} ${F(y+h-r)} c`,`${F(x)} ${F(y+r)} l`,`${F(x)} ${F(y+r-k)} ${F(x+r-k)} ${F(y)} ${F(x+r)} ${F(y)} c h`].join(' ')}
+function circ(x,y,r){const k=.5523*r;return`${F(x+r)} ${F(y)} m ${F(x+r)} ${F(y+k)} ${F(x+k)} ${F(y+r)} ${F(x)} ${F(y+r)} c ${F(x-k)} ${F(y+r)} ${F(x-r)} ${F(y+k)} ${F(x-r)} ${F(y)} c ${F(x-r)} ${F(y-k)} ${F(x-k)} ${F(y-r)} ${F(x)} ${F(y-r)} c ${F(x+k)} ${F(y-r)} ${F(x+r)} ${F(y-k)} ${F(x+r)} ${F(y)} c h`}
+function txt(o,x,y,s,size,color,b,anchor){const w=anchor?tw(s,size,b):0;const xx=anchor==='middle'?x-w/2:anchor==='end'?x-w:x;o.push(`BT /${b?'F2':'F1'} ${F(size)} Tf ${RGB(color,'rg')} 1 0 0 -1 ${F(xx)} ${F(y)} Tm ${pstr(s)} Tj ET`)}
+function svgD(d){let x=0,y=0;const out=[];for(const t of d.match(/[MHV][^MHV]*/g)){const n=t.slice(1).trim().split(/[\s,]+/).map(Number);if(t[0]==='M'){x=n[0];y=n[1];out.push(`${F(x)} ${F(y)} m`)}else if(t[0]==='H'){x=n[0];out.push(`${F(x)} ${F(y)} l`)}else{y=n[0];out.push(`${F(x)} ${F(y)} l`)}}return out.join(' ')}
+function pdfDiagram(o){
+ o.push(RGB('#ffffff','rg'),'0 0 1400 900 re f',RGB('#eef1f8','RG'),'0.6 w');
+ for(let x=20;x<1400;x+=20)o.push(`${x} 0 m ${x} 900 l S`);for(let y=20;y<900;y+=20)o.push(`0 ${y} m 1400 ${y} l S`);
+ o.push(RGB('#0b1020','RG'),'1.5 w','8 8 1384 884 re S','1 J 1 j');
+ S.cables.filter(okC).forEach((c,i)=>{const r=route(c,i),st=CAB[c.type]||CAB.LAN,lab=c.id+' '+(c.type==='USB A-C'?'A-C':c.type==='USB B-A'?'B-A':c.type);
+  o.push(RGB(st.c,'RG'),'2.4 w',`[${st.d}] 0 d`,svgD(r.d)+' S','[] 0 d',RGB('#ffffff','rg'),'1 w',rrect(r.lx-32,r.ly-9,64,18,9)+' B');txt(o,r.lx,r.ly+4,lab,10.5,st.c,1,'middle')});
+ S.devices.filter(okD).forEach(d=>{const l=lib(d.lib),h=H(l),x=d.x,y=d.y,k=.5523*6;
+  o.push(RGB('#e3e6ee','rg'),rrect(x+3,y+4,W,h,6)+' f',RGB('#ffffff','rg'),rrect(x,y,W,h,6)+' f',RGB(hc(l.brand),'rg'),`${F(x)} ${F(y+36)} m ${F(x)} ${F(y+6)} l ${F(x)} ${F(y+6-k)} ${F(x+6-k)} ${F(y)} ${F(x+6)} ${F(y)} c ${F(x+W-6)} ${F(y)} l ${F(x+W-6+k)} ${F(y)} ${F(x+W)} ${F(y+6-k)} ${F(x+W)} ${F(y+6)} c ${F(x+W)} ${F(y+36)} l h f`,RGB('#0b1020','RG'),'1.3 w',rrect(x,y,W,h,6)+' S');
+  txt(o,x+10,y+16,fit(d.tag,W-20,13,1),13,'#ffffff',1);txt(o,x+10,y+30,fit(full(l),W-20,10,0),10,'#dfe4f5',0);
+  const kk={L:0,R:0};l.ports.forEach((p,pi)=>{const py=y+54+kk[p[2]]++*20,px=p[2]==='L'?x:x+W;
+   txt(o,p[2]==='L'?x+12:x+W-12,py+4,fit(p[0],W/2-16,10.5,0),10.5,'#0b1020',0,p[2]==='L'?'':'end');
+   o.push(RGB(used(d.u,pi)?PT[p[1]]:'#ffffff','rg'),RGB(PT[p[1]],'RG'),'2 w',circ(px,py,5)+' B')})});
+ o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1 w','24 818 760 64 re B');txt(o,36,838,'CABLE LEGEND',11,'#0b1020',1);
+ Object.entries(CAB).forEach(([n,s],i)=>{const x=36+i*124;o.push(RGB(s.c,'RG'),'2.6 w',`[${s.d}] 0 d`,`${x} 860 m ${x+36} 860 l S`,'[] 0 d');txt(o,x+42,864,n,11,'#0b1020',0)});
+ const dt=new Date(),ds=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
+ o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1.5 w','1000 790 376 92 re B',RGB('#1240e0','rg'),'1000 790 376 26 re f','1 w','1000 852 m 1376 852 l S');
+ txt(o,1010,808,'SIGNAL LINE DIAGRAM',12,'#ffffff',1);txt(o,1010,840,fit(S.title||'',356,15,1),15,'#0b1020',1);txt(o,1010,870,'Date '+ds,11,'#0b1020',0);
+ txt(o,1150,870,`${S.devices.filter(okD).length} devices · ${S.cables.filter(okC).length} cables`,11,'#0b1020',0);txt(o,1366,870,'AV-01',11,'#0b1020',0,'end')}
+function buildPdf(){
+ const PW=1190.55,PH=841.89,pages=[],title=S.title||'Line diagram';
+ const s=Math.min((PW-48)/1400,(PH-48)/900),ox=(PW-1400*s)/2,oy=(PH-900*s)/2;
+ const d=[`q ${F(s)} 0 0 ${F(-s)} ${F(ox)} ${F(PH-oy)} cm`];pdfDiagram(d);d.push('Q');pages.push(d);
+ const cs=S.cables.filter(okC),cols=[['ID',50],['From device',95],['From port',150],['To device',95],['To port',150],['Cable',85],['Length (m)',75]],TW=cols.reduce((a,c)=>a+c[1],0),rowH=20,per=30;
+ const dv={},cb={};S.devices.filter(okD).forEach(x=>{const k=full(lib(x.lib));dv[k]=(dv[k]||0)+1});cs.forEach(c=>{cb[c.type]=cb[c.type]||{n:0,m:0};cb[c.type].n++;cb[c.type].m+=parseFloat(c.len)||0});
+ const chunks=[];for(let i=0;i<Math.max(1,cs.length);i+=per)chunks.push(cs.slice(i,i+per));
+ chunks.forEach((ch,pi)=>{const o=[`q 1 0 0 -1 0 ${F(PH)} cm`];let y=60;
+  txt(o,40,y,fit(title,700,20,1),20,'#0b1020',1);txt(o,40,y+22,'Cable schedule'+(chunks.length>1?` (page ${pi+1} of ${chunks.length})`:''),12,'#5b6478',0);y+=48;
+  o.push(RGB('#1240e0','rg'),`40 ${y} ${TW} ${rowH} re f`);let x=40;cols.forEach(([n,w])=>{txt(o,x+6,y+14,n,10,'#ffffff',1);x+=w});y+=rowH;
+  if(!ch.length)txt(o,46,y+14,'No cables on the drawing yet.',10,'#5b6478',0);
+  ch.forEach((c,ri)=>{const a=end(c.a),b=end(c.b),v=[c.id,a.tag,a.port,b.tag,b.port,c.type,c.len||''];if(ri%2)o.push(RGB('#f3f5fb','rg'),`40 ${y} ${TW} ${rowH} re f`);
+   let x=40;v.forEach((t,ci)=>{const w=cols[ci][1];if(ci===6)txt(o,x+w-8,y+14,t,10,'#0b1020',0,'end');else txt(o,x+6,y+14,fit(t,w-10,10,ci===0),10,'#0b1020',ci===0);x+=w});
+   o.push(RGB('#d4daea','RG'),'0.5 w',`40 ${y+rowH} m ${40+TW} ${y+rowH} l S`);y+=rowH});
+  if(pi===0){const bx=40+TW+40,bw=PW-40-bx;let by=108;txt(o,bx,by-14,'Bill of materials',14,'#0b1020',1);
+   o.push(RGB('#1240e0','rg'),`${F(bx)} ${by} ${F(bw)} ${rowH} re f`);txt(o,bx+6,by+14,'Item',10,'#ffffff',1);txt(o,bx+bw-8,by+14,'Qty',10,'#ffffff',1,'end');by+=rowH;
+   const items=Object.entries(dv).map(([k,n])=>[k,'× '+n]).concat(Object.entries(cb).map(([k,v])=>[k+' cable','× '+v.n+(v.m?` · ${+v.m.toFixed(1)} m`:'')]));
+   items.forEach(([k,q])=>{txt(o,bx+6,by+14,fit(k,bw-90,10,0),10,'#0b1020',0);txt(o,bx+bw-8,by+14,q,10,'#0b1020',1,'end');o.push(RGB('#d4daea','RG'),'0.5 w',`${F(bx)} ${by+rowH} m ${F(bx+bw)} ${by+rowH} l S`);by+=rowH})}
+  o.push('Q');pages.push(o)});
+ const objs=[null,'<< /Type /Catalog /Pages 2 0 R >>',null,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'],kids=[];
+ pages.forEach(p=>{const c=p.join('\n');objs.push(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${objs.length-1} 0 R >>`);kids.push(`${objs.length-1} 0 R`)});
+ objs[2]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;objs.push(`<< /Title ${pstr(title)} /Producer (AV line diagram) >>`);
+ let out='%PDF-1.4\n';const off=[];for(let i=1;i<objs.length;i++){off[i]=out.length;out+=`${i} 0 obj\n${objs[i]}\nendobj\n`}
+ const xr=out.length;out+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`+off.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length} /Root 1 0 R /Info ${objs.length-1} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+ return new Blob([out],{type:'application/pdf'})}
+
+// project file
+function projectJSON(){const ids=new Set(S.devices.map(d=>d.lib));return JSON.stringify({app:'av-line-diagram',version:2,saved:new Date().toISOString(),drawing:S,products:USER().filter(p=>ids.has(p.id)).map(p=>({id:p.id,...toDoc(p)}))},null,1)}
+async function openProject(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast('That file is not a project file');return}
+ const dr=j&&j.drawing;if(!dr||!Array.isArray(dr.devices)||!Array.isArray(dr.cables)){toast('That file is not a project file');return}
+ for(const o of Array.isArray(j.products)?j.products:[]){const p=clean(String(o.id||''),o);if(p&&!lib(p.id))await saveProd(p)}
+ push();S={title:String(dr.title||'').slice(0,80),k:+dr.k||0,n:+dr.n||0,
+  devices:dr.devices.filter(d=>d&&typeof d.u==='string'&&typeof d.lib==='string').map(d=>({u:d.u.slice(0,20),lib:d.lib.slice(0,40),tag:String(d.tag||'DEV').slice(0,14),x:Math.max(10,Math.min(1390-W,+d.x||10)),y:Math.max(10,Math.min(860,+d.y||10))})),
+  cables:dr.cables.filter(c=>c&&Array.isArray(c.a)&&Array.isArray(c.b)).map(c=>({id:String(c.id||'C').slice(0,8),a:[String(c.a[0]),Math.max(0,parseInt(c.a[1])||0)],b:[String(c.b[0]),Math.max(0,parseInt(c.b[1])||0)],type:CAB[c.type]?c.type:'LAN',len:String(c.len||'').replace(/[^\d.]/g,'').slice(0,8),o:Math.max(-1400,Math.min(1400,parseInt(c.o)||0))}))};
+ S.k=Math.max(S.k,...S.devices.map(d=>parseInt(d.u.slice(1))||0));S.n=Math.max(S.n,...S.cables.map(c=>parseInt(c.id.slice(1))||0));
+ fixTypes();sel=null;pend=null;$('title').value=S.title;libUI();all();toast('Project opened. Undo returns to your previous drawing.')}
+
+// export dialog
+$('bExp').onclick=async()=>{$('fb').style.display='none';$('pv').removeAttribute('src');$('dExp').showModal();const r=await renderPng();$('pv').src=r.url};
+$('bX').onclick=()=>$('dExp').close();
+const busy=async(btn,fn)=>{btn.disabled=true;try{await fn()}catch(e){toast('Export failed: '+((e&&e.message)||e))}btn.disabled=false};
+$('bXlsx').onclick=e=>busy(e.currentTarget,async()=>dlSave(fname('xlsx'),await buildXlsx()));
+$('bPdf').onclick=e=>busy(e.currentTarget,async()=>dlSave(fname('pdf'),buildPdf()));
+$('bPng').onclick=e=>busy(e.currentTarget,async()=>{const r=await renderPng();if(r.blob)await dlSave(fname('png'),r.blob);else toast('The picture could not be made in this browser')});
+$('bSvgDl').onclick=()=>dlSave(fname('svg'),svgStr());
+$('bJson').onclick=()=>dlSave(fname('json'),projectJSON());
+$('bSvg').onclick=()=>copy(svgStr(),'SVG copied');
+$('bCsv').onclick=()=>copy(csv(),'Schedule copied as CSV');
+$('bXlsx2').onclick=e=>busy(e.currentTarget,async()=>dlSave(fname('xlsx'),await buildXlsx()));
+$('bOpen').onclick=()=>$('fOpen').click();
+$('fOpen').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openProject(f)};
+window.__avExport={buildXlsx,buildPdf,projectJSON,openProject};
+
+// assistant
+let prefs={ai:true,style:'usual'};try{Object.assign(prefs,JSON.parse(localStorage.getItem('avlg-prefs'))||{})}catch(e){}
+const STYLE={usual:{note:'Claude mixes your brands to suit each room: Neat or Insta360 for conferencing, ClickShare for presenting, Lumens cameras, MuxLab and Lightware for signal transport.',
+ text:'Design style: as usual. Pick the best fit from all brands in the catalogue for each room.',
+ plan:'Guidance: huddle (2 to 4 seats): Insta360 Connect with Link 2 Pro and Wave, or Neat Bar Gen 2, plus one display. Meeting room (5 to 10): Neat Bar Gen 2 or Neat Bar Pro, a Neat Pad, one or two displays, a ClickShare CX-30 or CX-50. Boardroom (10 or more): Neat Bar Pro with Neat Center, Neat Pad Pro, two displays, ClickShare CX-50 or Hub Pro, MuxMeet ceiling mics if the table is long. Training rooms: a Lumens tracking camera, ceiling mics, a presentation switcher. Where the table is far from the displays, extend with a Lightware Taurus TPX transmitter and receiver; to share content between rooms, use Lightware TPN on a 10G switch or MuxLab HDMI over IP.'},
+ neat:{note:'Claude uses Neat for all conferencing, cameras, audio and room control, and adds only displays, network switches and extenders that Neat does not make.',
+ text:'Design style: full Neat solution. Use Neat devices for all video conferencing, cameras, microphones, speakers and room control: Neat Bar Gen 2 for small and medium rooms, Neat Bar Pro for large rooms, Neat Board 50 or Neat Board Pro where an all-in-one board suits (huddle, collaboration, training), Neat Center as an extra camera and microphone in larger rooms, Neat Pad Pro or Neat Pad Gen 2 for control and scheduling. Do not use Insta360, Lumens cameras, MuxMeet microphones or ClickShare. Add only supporting items Neat does not make: Generic displays, a Generic PoE network switch, and extenders or HDMI over IP only where a long cable run needs them. If the request explicitly names a non-Neat product, include it and say so in the notes.',
+ plan:'Guidance (full Neat solution): huddle (2 to 4 seats): Neat Bar Gen 2 with one display, or a Neat Board 50, plus a Neat Pad Gen 2. Meeting room (5 to 10): Neat Bar Gen 2 or Neat Bar Pro, Neat Pad Gen 2 or Pad Pro, one or two displays. Boardroom (10 or more): Neat Bar Pro with Neat Center, Neat Pad Pro, two displays. Training or collaboration rooms: Neat Board Pro, with Neat Center if the room is deep. Do not suggest Insta360, Lumens cameras, MuxMeet microphones or ClickShare. Add Generic displays and a Generic PoE network switch as needed.'},
+ lw:{note:'Claude uses Lightware for all switching, BYOD, USB and AV over IP (Taurus UCX, TPX and TPN, HDMI-TPN), and adds cameras, microphones and displays from your other brands where Lightware does not make them.',
+ text:'Design style: full Lightware solution. Use Lightware for all switching, BYOD and BYOM connection, USB switching, extension and AV over IP: a Taurus UCX switcher in single rooms; a Taurus UCX-TPX transmitter with an HDMI-UCX-TPX-RX107 or UCX-3x3-TPX-RX20 receiver where the table and the displays are far apart (direct link, no network switch); Taurus UCX-TPN transmitters with HDMI-TPN receivers on a Generic 10G network switch with one TPN-MMU for multi-room or one-to-many distribution; HDMI-TPN or HDMI-TPX extenders for single HDMI runs. Do not use MuxLab, ClickShare or Lumens encoders: the Taurus handles wired sharing. Lightware makes no cameras, microphones or video bars, so add those from other brands in the catalogue, on the Taurus USB-A ports where they use USB (for example Insta360 Link 2 Pro and Wave, or Lumens USB cameras). Add Generic displays, room PCs and network switches as needed. If the request explicitly names another product, include it and say so in the notes.',
+ plan:'Guidance (full Lightware solution): huddle and small meeting rooms: a Taurus UCX-4x2-HC40 with a room PC, a USB camera and speakerphone, and one display. Meeting rooms and boardrooms where the table is far from the displays: a Taurus UCX-4x3-TPX-TX20 under the table with an HDMI-UCX-TPX-RX107 or UCX-3x3-TPX-RX20 behind the displays. Rooms that share content with other rooms, divisible rooms and training rooms: Taurus UCX-TPN transmitters and HDMI-TPN receivers on a Generic 10G network switch, with one TPN-MMU per system. Do not suggest MuxLab, ClickShare or Lumens encoders. Add USB cameras and speakerphones from other brands, Generic displays and network switches as needed.'}};
+function applyPrefs(){if(!STYLE[prefs.style])prefs.style='usual';try{localStorage.setItem('avlg-prefs',JSON.stringify(prefs))}catch(e){}
+ $('aiBody').hidden=!prefs.ai;$('aiOffNote').hidden=prefs.ai;$('bAi').hidden=!prefs.ai;$('aiOn').checked=prefs.ai;
+ document.querySelectorAll('[data-style]').forEach(b=>b.setAttribute('aria-checked',b.dataset.style===prefs.style));$('styleNote').textContent=STYLE[prefs.style].note;
+ if(!prefs.ai&&aiCtl)aiCtl.abort()}
+$('aiOn').onchange=e=>{prefs.ai=e.target.checked;applyPrefs();toast(prefs.ai?'Assistant on':'Assistant off. Turn it back on here any time.')};
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-style]');if(!b||b.dataset.style===prefs.style)return;prefs.style=b.dataset.style;applyPrefs();
+ if(proposal||rooms)toast('Style changed. Generate again to use it.')};
+let smp=null,aiCtl=null,proposal=null,rooms=null,fpBlob=null;
+const AIERR={not_granted:'Claude is not allowed on this page. Allow it when the page asks, then try again.',sampling_disabled:'Claude is not available for this account.',rate_limited:'Too many requests just now, or you have reached your usage limit. Try again later.',session_expired:'Sign in to Claude again, then try again.',image_rejected:'That image could not be used. Try a PNG or JPG under 20 MB.',refused:'Claude could not help with that request. Try rewording it.',invalid_json:'The answer came back in the wrong shape. Try again.',empty_completion:'No answer came back. Try a shorter request.',images_unavailable:'Images cannot be sent from this view.',prompt_too_large:'The request is too long. Shorten it and try again.'};
+const RULES=`Cable rules: a cable joins two ports whose connector types match one of these pairs: hdmi+hdmi = HDMI, usbc+usbc = USB-C, usba+usbc = USB A-C, usba+usbb = USB B-A, lan+lan = LAN, aud+aud = Audio. No other pairs exist, so add an extender, encoder or switcher when the connectors differ. Each port takes at most one cable. Video flows from "out" ports to "in" ports. Network devices (codecs, touch panels, ClickShare, AVoIP, Dante, PoE cameras, ceiling mics) connect by LAN to a Generic PoE network switch (8 ports, add a second switch if more are needed). Use Generic displays, laptops, room PCs and projectors where the room needs them. Lightware links: a TPX or TPS transmitter connects straight to its receiver with one LAN (CAT6A) cable, with no switch between them. TPN endpoints (Taurus UCX-TPN transmitters and HDMI-TPN transmitters and receivers) each connect by LAN to a Generic 10G network switch (SDVoE), with one TPN-MMU on the same switch; never put a TPN or TPX link on the ordinary PoE switch. HDMI-TPN TX107 and RX107 can also be linked directly, point to point.`;
+const catFull=()=>USER().concat(LIB).map(l=>`${l.id} | ${l.brand} ${l.model} | tag ${l.cat} | ports: ${l.ports.map(p=>`${p[0]} [${p[2]==='L'?'in':'out'}, ${p[1]}]`).join('; ')}${l.n?` | note: ${l.n}`:''}`).join('\n');
+const catShort=()=>USER().concat(LIB).map(l=>`${l.id} | ${l.brand} ${l.model}${l.n?' ('+l.n+')':''}`).join('\n');
+function aiState(busy,msg){$('aiBusy').hidden=!busy;if(msg)$('aiMsg').textContent=msg;$('aiGo').disabled=busy||!smp;$('fpGo').disabled=busy||!smp||!fpBlob}
+function aiFail(e){const c=e&&e.code;if(c==='cancelled'){toast('Stopped');return}
+ const m=AIERR[c]||'Something went wrong reaching Claude. Try again.';$('aiOut').innerHTML=`<div class="prop"><p class="warn" style="margin:0">${esc(m)}</p></div>`;
+ if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(c)){smp=null;aiOff(m)}}
+function aiOff(m){$('aiOff').hidden=false;$('aiOff').textContent=m;$('aiGo').disabled=true;$('fpGo').disabled=true}
+$('aiStop').onclick=()=>aiCtl&&aiCtl.abort();
+$('ai').querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;$('ai').querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));$('tDesc').hidden=b.dataset.tab!=='desc';$('tPlan').hidden=b.dataset.tab!=='plan'};
+$('ai').querySelector('.ideas').onclick=e=>{const b=e.target.closest('[data-idea]');if(b){$('aiText').value=b.dataset.idea;$('aiText').focus()}};
+$('bAi').onclick=()=>$('ai').scrollIntoView({behavior:'smooth'});
+
+async function generate(request,picks){
+ if(!smp||!prefs.ai)return;aiCtl=new AbortController();aiState(true,'Designing the room. This can take up to a minute.');$('aiOut').innerHTML='';
+ const prompt=`You design AV signal line diagrams for an AV integrator. Use ONLY products from the catalogue below, referenced by their id, and use port names exactly as written in the catalogue.\n\n${STYLE[prefs.style].text}\n\n${RULES}\n\nRequest:\n"""${request.slice(0,4000)}"""\n${picks?`\nThe person chose these products for this room. Use them, and add only the displays, switches and extenders needed to connect them:\n${picks}\n`:''}\nReply with only JSON in this shape:\n{"title":"short room name","devices":[{"key":"d1","product":"ne-barpro","tag":"CODEC-01"}],"cables":[{"from":{"device":"d1","port":"HDMI Out 1"},"to":{"device":"d2","port":"HDMI In 1"}}],"notes":["one short line for each assumption, or anything to check on site"]}\nUse at most 20 devices and 40 cables. Tags are short, upper case, unique, like CODEC-01, DSP-01, NSW-01.\n\nCatalogue (id | product | tag prefix | ports as name [in/out, connector]):\n${catFull()}`;
+ try{const plan=await smp.json(prompt,{signal:aiCtl.signal,modelTier:'default',cache:false});showProposal(checkPlan(plan))}catch(e){aiFail(e)}finally{aiState(false)}}
+$('aiGo').onclick=()=>{const t=$('aiText').value.trim();if(!t){toast('Describe the room first');$('aiText').focus();return}generate(t)};
+
+function checkPlan(plan){const out={title:'',devs:[],cables:[],warn:[],notes:[]};if(!plan||typeof plan!=='object'){out.warn.push('The answer had no devices.');return out}
+ out.title=String(plan.title||'').slice(0,60);out.notes=(Array.isArray(plan.notes)?plan.notes:[]).slice(0,8).map(n=>String(n).slice(0,200));
+ const keys={};(Array.isArray(plan.devices)?plan.devices:[]).slice(0,24).forEach(d=>{const id=String(d&&d.product||''),l=lib(id);if(!l){out.warn.push(`Skipped unknown product "${id.slice(0,40)}".`);return}const k=String(d.key||'d'+out.devs.length);if(keys[k])return;keys[k]=l;out.devs.push({key:k,lib:id,tag:String(d.tag||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,14)})});
+ const usedP=new Set();(Array.isArray(plan.cables)?plan.cables:[]).slice(0,60).forEach(c=>{const f=c&&c.from||{},t=c&&c.to||{},la=keys[f.device],lb=keys[t.device];
+  const pi=(l,n)=>l?l.ports.findIndex(p=>p[0].toLowerCase()===String(n||'').toLowerCase()):-1,a=pi(la,f.port),b=pi(lb,t.port),nm=(d,p)=>`${String(d).slice(0,10)} ${String(p).slice(0,24)}`;
+  if(a<0||b<0){out.warn.push(`Skipped a cable to a port that doesn't exist: ${nm(f.device,f.port)} to ${nm(t.device,t.port)}.`);return}
+  const ka=f.device+'|'+a,kb=t.device+'|'+b;if(usedP.has(ka)||usedP.has(kb)||ka===kb){out.warn.push(`Skipped a second cable on ${nm(usedP.has(ka)?f.device:t.device,usedP.has(ka)?f.port:t.port)}.`);return}
+  const ty=cabType(la.ports[a][1],lb.ports[b][1]);if(!ty){out.warn.push(`Skipped ${la.ports[a][0]} to ${lb.ports[b][0]}: ${SHORT[la.ports[a][1]]} to ${SHORT[lb.ports[b][1]]} isn't one of your cable types.`);return}
+  usedP.add(ka);usedP.add(kb);out.cables.push({a:[f.device,a],b:[t.device,b],type:ty})});
+ return out}
+function showProposal(p){proposal=p;const o=$('aiOut');
+ if(!p.devs.length){o.innerHTML=`<div class="prop"><p class="warn" style="margin:0">No usable devices came back. Try describing the room differently.</p>${p.warn.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}</div>`;return}
+ const cnt={};p.devs.forEach(d=>{const k=full(lib(d.lib));cnt[k]=(cnt[k]||0)+1});const ct={};p.cables.forEach(c=>ct[c.type]=(ct[c.type]||0)+1);
+ o.innerHTML=`<div class="prop"><h3>${esc(p.title||'Proposed room')}</h3><p class="note" style="margin:0">${p.devs.length} devices and ${p.cables.length} cables (${Object.entries(ct).map(([k,n])=>esc(k)+' ×'+n).join(', ')||'none'}).</p>
+ <ul>${Object.entries(cnt).map(([k,n])=>`<li>${esc(k)}${n>1?' ×'+n:''}</li>`).join('')}</ul>
+ ${p.notes.length?`<p style="margin:8px 0 2px;font-weight:600;font-size:14px">Notes from Claude</p><ul>${p.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
+ ${p.warn.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
+ <div class="row"><button class="pri" id="pRep">Replace the sheet</button><button id="pAddS">Add to the sheet</button><button id="pDis">Discard</button></div></div>`;
+ $('pRep').onclick=()=>applyPlan(true);$('pAddS').onclick=()=>applyPlan(false);$('pDis').onclick=()=>{proposal=null;o.innerHTML=''}}
+function layout(devs,cables){const rank={};devs.forEach(d=>rank[d.key]=0);
+ for(let i=0;i<devs.length;i++)cables.forEach(c=>{const sa=lib(devs.find(d=>d.key===c.a[0]).lib).ports[c.a[1]][2],sb=lib(devs.find(d=>d.key===c.b[0]).lib).ports[c.b[1]][2];
+  if(sa===sb)return;const [src,dst]=sa==='R'?[c.a[0],c.b[0]]:[c.b[0],c.a[0]];if(rank[dst]<rank[src]+1&&rank[src]<devs.length)rank[dst]=rank[src]+1});
+ const mx=Math.max(0,...Object.values(rank));return k=>mx<=3?rank[k]:Math.round(rank[k]*3/mx)}
+function placeDevs(list,colOf){const map={},nextY=[40,40,40,40];let first=null;
+ list.forEach(d=>{const c=colOf(d.key),x=40+c*360,sp=findSpot(d.lib,x,nextY[c])||findSpot(d.lib,x,40)||{x,y:nextY[c]},n=addDev(d.lib,sp.x,sp.y);
+  if(d.tag&&!S.devices.some(o=>o!==n&&o.tag===d.tag))n.tag=d.tag;nextY[c]=sp.y+H(lib(d.lib))+60;map[d.key]=n.u;first=first||n});return{map,first}}
+function applyPlan(replace){const p=proposal;if(!p)return;push();
+ if(replace)S={title:p.title||S.title,devices:[],cables:[],k:0,n:0};
+ const {map,first}=placeDevs(p.devs,layout(p.devs,p.cables));let made=0;
+ p.cables.forEach(c=>{const a=[map[c.a[0]],c.a[1]],b=[map[c.b[0]],c.b[1]];if(!used(a[0],a[1])&&!used(b[0],b[1])){connect(a,b,c.type);made++}});
+ $('title').value=S.title;sel=null;pend=null;all();wrap.scrollIntoView({behavior:'smooth',block:'start'});if(first)setTimeout(()=>showDev(first),350);
+ toast(`Added ${p.devs.length} devices and ${made} cables. Undo takes them back.`);proposal=null;$('aiOut').innerHTML=''}
+
+// floor plan
+$('fpFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let lim=null;try{lim=await smp.limits()}catch(x){}
+ if(lim&&lim.images&&f.size>lim.images.maxInputBytes){toast('That image is too large. Use one under '+Math.round(lim.images.maxInputBytes/1048576)+' MB.');return}
+ fpBlob=f;const u=URL.createObjectURL(f);$('fpPrev').src=u;$('fpPrev').hidden=false;$('fpGo').disabled=!smp;rooms=null;$('aiOut').innerHTML=''};
+$('fpGo').onclick=async()=>{if(!smp||!fpBlob||!prefs.ai)return;aiCtl=new AbortController();aiState(true,'Reading the floor plan. This can take a minute or two.');$('aiOut').innerHTML='';
+ const prompt=`The image is an architectural floor plan. Find every meeting space on it: meeting rooms, conference rooms, boardrooms, huddle rooms, focus rooms with a screen, training rooms and town-hall spaces. Ignore toilets, corridors, stores, pantries, risers and open desks unless they are labelled for meetings.\nFor each space, read its label, estimate seats from the label, the furniture drawn or its size, and suggest AV products from the catalogue below, by id only.\n${STYLE[prefs.style].plan} Add a Generic PoE network switch where network devices are used. One conferencing platform per room.\nReply with only JSON in this shape:\n{"rooms":[{"name":"label on the plan, or where the room is","kind":"huddle|meeting|boardroom|training|other","seats":8,"confidence":"high|medium|low","evidence":"what on the plan shows this, in a few words","products":[{"product":"ne-bar2","qty":1,"why":"a few words"}]}],"notes":["anything that was hard to read"]}\nList at most 20 rooms. If the image is not a floor plan, reply {"rooms":[],"notes":["why"]}.\n\nCatalogue (id | product):\n${catShort()}`;
+ try{const r=await smp.json(prompt,{signal:aiCtl.signal,images:[fpBlob],modelTier:'default',cache:false});showRooms(r)}catch(e){aiFail(e)}finally{aiState(false)}};
+function showRooms(r){const list=(r&&Array.isArray(r.rooms)?r.rooms:[]).slice(0,20).map((x,i)=>({i,name:String(x&&x.name||'Room '+(i+1)).slice(0,60),kind:String(x&&x.kind||'').slice(0,20),seats:parseInt(x&&x.seats)||0,conf:String(x&&x.confidence||'').slice(0,10),ev:String(x&&x.evidence||'').slice(0,160),
+  products:(Array.isArray(x&&x.products)?x.products:[]).slice(0,12).filter(p=>p&&lib(String(p.product))).map(p=>({id:String(p.product),qty:Math.max(1,Math.min(9,parseInt(p.qty)||1)),why:String(p.why||'').slice(0,120)}))}));
+ rooms=list;const notes=(r&&Array.isArray(r.notes)?r.notes:[]).slice(0,6).map(n=>String(n).slice(0,200));const o=$('aiOut');
+ if(!list.length){o.innerHTML=`<div class="prop"><p class="warn" style="margin:0">No meeting rooms were found on this image.</p>${notes.map(n=>`<p class="note">${esc(n)}</p>`).join('')}</div>`;return}
+ o.innerHTML=`<p class="note" style="margin-top:12px">${list.length} meeting space${list.length>1?'s':''} found. These are suggestions only: tick the products you want for a room, change the quantities, then draw it. Or skip them and build your own.</p>${notes.map(n=>`<p class="note">${esc(n)}</p>`).join('')}
+ <div class="rooms">${list.map(x=>`<div class="room" data-room="${x.i}"><h3>${esc(x.name)}</h3><p class="meta">${esc([x.kind,x.seats?'about '+x.seats+' seats':'',x.conf?x.conf+' confidence':''].filter(Boolean).join(' · '))}${x.ev?'<br>'+esc(x.ev):''}</p>
+  ${x.products.length?x.products.map((p,j)=>`<label class="pick"><input type="checkbox" data-j="${j}" checked><span>${esc(full(lib(p.id)))}${p.why?`<small>${esc(p.why)}</small>`:''}</span><input type="number" min="1" max="9" value="${p.qty}" data-q="${j}" aria-label="Quantity"></label>`).join(''):'<p class="note">No products suggested.</p>'}
+  <div class="row"><button class="pri" data-draw>Draw this room</button><button data-place>Place products only</button></div></div>`).join('')}</div>`}
+$('aiOut').addEventListener('click',e=>{const card=e.target.closest('[data-room]');if(!card||!rooms)return;const x=rooms[+card.dataset.room];
+ const picks=x.products.map((p,j)=>({...p,on:card.querySelector(`[data-j="${j}"]`).checked,qty:Math.max(1,Math.min(9,parseInt(card.querySelector(`[data-q="${j}"]`).value)||1))})).filter(p=>p.on);
+ if(e.target.closest('[data-draw]')){if(!picks.length){toast('Tick at least one product, or describe the room instead');return}
+  generate(`Room "${x.name}" from a floor plan: ${x.kind||'meeting space'}${x.seats?', about '+x.seats+' seats':''}.`,picks.map(p=>`- ${p.id} ×${p.qty} (${full(lib(p.id))})`).join('\n'))}
+ else if(e.target.closest('[data-place]')){if(!picks.length){toast('Tick at least one product');return}push();const devs=[];picks.forEach(p=>{for(let k=0;k<p.qty;k++)devs.push({key:p.id+k,lib:p.id,tag:''})});
+  const {first}=placeDevs(devs,()=>0);all();wrap.scrollIntoView({behavior:'smooth',block:'start'});if(first)setTimeout(()=>showDev(first),350);toast(`Placed ${devs.length} devices for ${x.name}. Tap ports to wire them.`)}});
+
+// start
+loadLocal();
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!Array.isArray(S.devices)||!Array.isArray(S.cables))sample();
+fixTypes();
+$('title').value=S.title||'';
+setZ(Math.max(.45,Math.min(1,(wrap.clientWidth-24)/1400)));
+setMode('local');libUI();all();applyPrefs();
+if(!window.claude||typeof claude.use!=='function')aiOff('The assistant works when this page is opened from its claude.ai link.');aiState(false);
+
+(async()=>{
+ if(!window.claude||typeof claude.use!=='function')return;
+ claude.use('downloads').then(d=>{if(d)dl=d}).catch(()=>{});
+ claude.use('sample').then(async x=>{if(!x){aiOff('The assistant works when this page is opened from its claude.ai link.');return}smp=x;$('aiOff').hidden=true;aiState(false);
+  let lim=null;try{lim=await x.limits()}catch(e){}if(!lim||!lim.images){$('fpDrop').querySelector('b').textContent='Floor plans cannot be sent from this view';$('fpFile').disabled=true}else $('fpFile').accept=lim.images.mediaTypes.join(',')}).catch(()=>aiOff('The assistant is not available here.'));
+ let d=null;try{d=await claude.use('db')}catch(e){}
+ if(!d)return;db=d;
+ const t=setTimeout(()=>{if(mode!=='shared')toast('The shared library is slow to answer. Your products are saved in this browser for now.')},10000);
+ db.collection('products').onSnapshot(s=>{clearTimeout(t);DBP=s.docs.map(x=>clean(x.id,x.data())).filter(Boolean);setMode('shared');libUI();draw();table()},()=>{clearTimeout(t);toast('Could not reach the shared library. Saving in this browser.')});
+})();
+}
+</script>
+</body></html>

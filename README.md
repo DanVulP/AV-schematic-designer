@@ -1,0 +1,43 @@
+# AV Schematic Designer
+
+A single-page tool for drawing AV line diagrams (schematics) for meeting rooms. It runs entirely in the browser from one file, `index.html`.
+
+The live version of the tool is the Claude artifact **AV Line Diagram Generator**. This repository keeps a copy of its source.
+
+## Running it
+
+Open `index.html` in a modern browser. There is no build step and no server. Projects are saved in the browser's local storage. The built-in assistant needs Claude and only works when the page runs as a Claude artifact; everything else works offline.
+
+## Features
+
+- **Product library** with a catalogue of real products and their named ports (inputs on the left, outputs on the right). Add, edit, duplicate or delete products and ports.
+- **Drag-and-drop canvas**: place devices, drag them smoothly, and connect ports with cable lines. Only port pairs that form a supported cable type can be connected. Paths can be reset, and the sheet supports zoom and undo.
+- **Device tags** with a configurable tag prefix.
+- **Sample rooms**: huddle room, meeting room, training room, Lightware boardroom, full Neat and full Lightware designs.
+- **Assistant**: describe a room (or read a floor plan) and it proposes a design using only catalogue products and valid connections, then draws it on the sheet or places the products only.
+- **Bill of materials** and **cable schedule**, generated from the drawing.
+- **Exports**: PNG, SVG (download or copy code), PDF, Excel workbook (diagram, bill of materials and cable schedule), cable schedule as CSV, and project save/open as JSON.
+
+## Cable types
+
+| Cable | Use |
+|---|---|
+| HDMI | Video between sources, extenders, switchers and displays |
+| USB-C | USB-C to USB-C devices |
+| USB A-C | USB-A host to USB-C device |
+| USB B-A | USB-B device to USB-A host |
+| LAN | Network and HDBaseT / AV-over-IP links |
+| Audio | Analogue audio |
+
+## Brands in the catalogue
+
+- Barco ClickShare
+- Lumens
+- MuxLab
+- Neat
+- Insta360
+- Lightware
+
+## Design rules
+
+Room designs use only catalogue products and their port names, and only connect ports that form one of the cable types above. When a brief does not say, the designer asks whether to make a full Neat solution or a mixed-brand design.
