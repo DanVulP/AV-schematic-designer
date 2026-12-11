@@ -163,6 +163,7 @@ dialog label{display:grid;gap:4px;margin-bottom:10px;font-size:14px;font-weight:
 .prow button{padding:0}
 @media(max-width:480px){.prow{grid-template-columns:minmax(0,1fr) 92px 44px}.prow .sd{grid-column:1/3}}
 #pv{width:100%;aspect-ratio:14/9;border:1px solid var(--line);border-radius:6px;background:#fff}
+.xlist{display:flex;flex-wrap:wrap;gap:4px 14px}.xr{display:flex!important;grid-template-columns:none;align-items:center;gap:8px;margin:0!important;font-weight:400!important;min-height:40px;cursor:pointer}.xr input{width:20px;height:20px;min-height:0}.xr em{color:var(--mute);font-size:13px}
 .xg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:12px}
 .xb{height:auto;text-align:left;padding:10px 12px;display:grid;gap:2px}.xb span{font-size:13px;opacity:.8}.xb b{font-family:"Space Grotesk",sans-serif}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--pan);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
@@ -180,12 +181,14 @@ dialog label{display:grid;gap:4px;margin-bottom:10px;font-size:14px;font-weight:
 <div class="row"><button class="pri" type="submit">Save</button><button type="button" id="rDup">Duplicate room</button><button type="button" class="del" id="rDel">Delete room</button><button type="button" id="rCancel">Cancel</button></div></form></dialog>
 <dialog id="dExp"><h2 style="font-size:22px;margin-bottom:8px">Export</h2>
 <img id="pv" alt="Preview of the line diagram">
+<div id="xRooms" class="xrooms" hidden><div class="row" style="align-items:center;margin:10px 0 4px"><b style="font-size:15px">Rooms to export</b><button type="button" id="xAll">All rooms</button><button type="button" id="xCur">This room only</button></div>
+<div id="xList" class="xlist"></div><p class="note" id="xCount" style="margin:4px 0 0"></p><p class="note" style="margin:0">PNG and SVG save one file per room. The project file always keeps every room.</p></div>
 <div class="xg">
-<button class="xb pri" id="bXlsx"><b>Excel (.xlsx)</b><span>Every room: a drawing sheet per room, cable schedule, BOM with live formulas and every port</span></button>
-<button class="xb" id="bPdf"><b>PDF</b><span>Every room: one drawing page per room plus its schedule. Lines and text edit in Acrobat, Illustrator or Inkscape</span></button>
+<button class="xb pri" id="bXlsx"><b>Excel (.xlsx)</b><span>Chosen rooms: a drawing sheet per room, cable schedule, BOM with live formulas and every port</span></button>
+<button class="xb" id="bPdf"><b>PDF</b><span>Chosen rooms: one drawing page per room plus its schedule. Lines and text edit in Acrobat, Illustrator or Inkscape</span></button>
 <button class="xb" id="bJson"><b>Project file</b><span>All rooms. Reopen it here later with Open project and keep editing</span></button>
-<button class="xb" id="bPng"><b>PNG image</b><span>This room, high resolution</span></button>
-<button class="xb" id="bSvgDl"><b>SVG</b><span>This room, vector drawing for design tools</span></button>
+<button class="xb" id="bPng"><b>PNG image</b><span>High resolution, one file per chosen room</span></button>
+<button class="xb" id="bSvgDl"><b>SVG</b><span>Vector drawing for design tools, one file per chosen room</span></button>
 </div>
 <div class="row"><button id="bSvg">Copy SVG code</button><button id="bX">Close</button></div><textarea id="fb" style="display:none;width:100%;min-height:120px" readonly></textarea></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -606,7 +609,8 @@ $('bClear').onclick=()=>{push();S.devices=[];S.cables=[];S.zones=[];S.n=0;sel=nu
 const setZ=z=>{zoom=Math.max(.3,Math.min(2,z));sheet.style.width=1400*zoom+'px';sheet.style.height=900*zoom+'px'};
 $('zIn').onclick=()=>setZ(zoom*1.2);$('zOut').onclick=()=>setZ(zoom/1.2);
 
-const fname=ext=>((PR.title||'line-diagram').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'line-diagram')+'.'+ext;
+const slug=t=>String(t||'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-');
+const fname=(ext,room)=>((slug(PR.title)||'line-diagram')+(room!=null&&PR.pages.length>1?'-'+(slug(PR.pages[room].name)||'room-'+(room+1)):''))+'.'+ext;
 const svgStr=()=>{const keep=sel,kp=pend;sel=null;pend=null;draw();const c=sheet.cloneNode(true);sel=keep;pend=kp;draw();c.removeAttribute('style');c.removeAttribute('class');c.setAttribute('width','2800');c.setAttribute('height','1800');c.querySelectorAll('.hit,.port,.zhit,#dx,#lx').forEach(n=>n.remove());return new XMLSerializer().serializeToString(c)};
 const pageSvg=i=>{const ks=sel,kp=pend;sel=null;pend=null;try{return withPage(i,svgStr)}finally{sel=ks;pend=kp;draw()}};
 function renderPng(svg){return new Promise(res=>{const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg||svgStr()),im=new Image();
@@ -645,14 +649,14 @@ function sheetXML(rows,o={}){
   return`<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xe(x.v)}</t></is></c>`}).join('')}</row>`).join('');
  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet ${NSM}>${o.freeze?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${o.freeze}" topLeftCell="A${o.freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`:''}<sheetFormatPr defaultRowHeight="15"/>${o.cols?`<cols>${o.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:''}<sheetData>${body}</sheetData>${o.filter?`<autoFilter ref="${o.filter}"/>`:''}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" paperSize="8" fitToHeight="0"/>${o.drawing?'<drawing r:id="rId1"/>':''}</worksheet>`}
 const sheetName=(n,used)=>{let b=String(n).replace(/[\[\]:*?\/\\']/g,' ').replace(/\s+/g,' ').trim().slice(0,31)||'Sheet',k=2,x=b;while(used.has(x.toLowerCase())){const sfx=' ('+k+++')';x=b.slice(0,31-sfx.length)+sfx}used.add(x.toLowerCase());return x};
-async function buildXlsx(){
- const P=PR.pages,multi=P.length>1,title=PR.title||'Line diagram',H=(...a)=>a.map(v=>({v,s:1})),rn=i=>P[i].name||'Room '+(i+1);
- const pngs=[];for(let i=0;i<P.length;i++){const png=await renderPng(pageSvg(i));pngs.push(png.blob?new Uint8Array(await png.blob.arrayBuffer()):null)}
- const usedN=new Set(['cable schedule','bom','devices and ports']),dNames=P.map((p,i)=>multi?sheetName((i+1)+' '+rn(i),usedN):sheetName('Diagram',usedN));
+async function buildXlsx(idx){
+ const IX=Array.isArray(idx)&&idx.length?idx.filter(i=>PR.pages[i]):PR.pages.map((p,i)=>i),P=IX.map(i=>PR.pages[i]),multi=P.length>1,title=PR.title||'Line diagram',H=(...a)=>a.map(v=>({v,s:1})),rn=i=>P[i].name||'Room '+(IX[i]+1);
+ const pngs=[];for(let i=0;i<P.length;i++){const png=await renderPng(pageSvg(IX[i]));pngs.push(png.blob?new Uint8Array(await png.blob.arrayBuffer()):null)}
+ const usedN=new Set(['cable schedule','bom','devices and ports']),dNames=P.map((p,i)=>multi?sheetName((IX[i]+1)+' '+rn(i),usedN):sheetName('Diagram',usedN));
  const sched=[[{v:title+' — cable schedule',s:4}],[{v:'Lengths in metres. Edit any cell: the BOM sheet totals update by themselves.'+(multi?' Cable IDs are numbered room by room.':''),s:5}],H('Room','Cable ID','From device','From port','To device','To port','Cable type','Length (m)','Notes')];
  const devs=[[{v:title+' — devices and ports',s:4}],[{v:'One row per port, with the cable connected to it.',s:5}],H('Room','Zone','Tag','Brand','Model','Port','Side','Connector','Cable ID','Connected to')];
  const dvT={},dvR=P.map(()=>({})),cbR=P.map(()=>({}));
- P.forEach((pg,i)=>withPage(i,()=>{const cs=S.cables.filter(okC),room=rn(i);
+ P.forEach((pg,i)=>withPage(IX[i],()=>{const cs=S.cables.filter(okC),room=rn(i);
   cs.forEach(c=>{const a=end(c.a),b=end(c.b),L=parseFloat(c.len);sched.push([{v:room,s:2},{v:c.id,s:2},{v:a.tag,s:2},{v:a.port,s:2},{v:b.tag,s:2},{v:b.port,s:2},{v:c.type,s:2},isNaN(L)?{v:'',s:3}:{v:L,s:3},{v:'',s:2}]);cbR[i][c.type]=cbR[i][c.type]||{n:0,m:0};cbR[i][c.type].n++;cbR[i][c.type].m+=parseFloat(c.len)||0});
   S.devices.filter(okD).forEach(d=>{const l=lib(d.lib),k=full(l),zn=zoneOf(d);dvT[k]=(dvT[k]||0)+1;dvR[i][k]=(dvR[i][k]||0)+1;
    l.ports.forEach((p,pi)=>{const c=cs.find(c=>(c.a[0]===d.u&&c.a[1]===pi)||(c.b[0]===d.u&&c.b[1]===pi));let to='';if(c){const o=c.a[0]===d.u&&c.a[1]===pi?c.b:c.a,e=end(o);to=e.tag+' · '+e.port}
@@ -717,7 +721,7 @@ function pdfDiagram(o){
  txt(o,1010,808,'SIGNAL LINE DIAGRAM',12,'#ffffff',1);txt(o,1366,808,`Sheet ${PR.cur+1} of ${PR.pages.length}`,11,'#ffffff',0,'end');txt(o,1010,835,fit(PR.title||'',356,14,1),14,'#0b1020',1);txt(o,1010,851,fit(S.name||'',356,11.5,0),11.5,'#5b6478',0);
  o.push(RGB('#0b1020','RG'),'1 w','1000 858 m 1376 858 l S');txt(o,1010,874,'Date '+ds,11,'#0b1020',0);
  txt(o,1150,874,`${S.devices.filter(okD).length} devices · ${S.cables.filter(okC).length} cables`,11,'#0b1020',0);txt(o,1366,874,'AV-'+pad(PR.cur+1),11,'#0b1020',0,'end')}
-function buildPdf(){const PW=1190.55,PH=841.89,pages=[],title=PR.title||'Line diagram';PR.pages.forEach((pg,i)=>withPage(i,()=>pdfRoom(pages,PW,PH,title)));return pdfFile(pages,PW,PH,title)}
+function buildPdf(idx){const PW=1190.55,PH=841.89,pages=[],title=PR.title||'Line diagram',IX=Array.isArray(idx)&&idx.length?idx.filter(i=>PR.pages[i]):PR.pages.map((p,i)=>i);IX.forEach(i=>withPage(i,()=>pdfRoom(pages,PW,PH,title)));return pdfFile(pages,PW,PH,title)}
 function pdfRoom(pages,PW,PH,ptitle){const multi=PR.pages.length>1,title=multi?ptitle+' — '+(S.name||'Room '+(PR.cur+1)):ptitle;
  const s=Math.min((PW-48)/1400,(PH-48)/900),ox=(PW-1400*s)/2,oy=(PH-900*s)/2;
  const d=[`q ${F(s)} 0 0 ${F(-s)} ${F(ox)} ${F(PH-oy)} cm`];pdfDiagram(d);d.push('Q');pages.push(d);
@@ -763,13 +767,24 @@ async function openProject(file){let j;try{j=JSON.parse(await file.text())}catch
  toast(`Project opened with ${PR.pages.length} room${PR.pages.length>1?'s':''}. Undo returns to your previous drawing.`)}
 
 // export dialog
-$('bExp').onclick=async()=>{$('fb').style.display='none';$('pv').removeAttribute('src');$('dExp').showModal();const r=await renderPng();$('pv').src=r.url};
+let xSel=null;
+function xRoomsUI(){const ps=PR.pages,box=$('xRooms');if(!xSel)xSel=new Set(ps.map((p,i)=>i));[...xSel].forEach(i=>{if(!ps[i])xSel.delete(i)});box.hidden=ps.length<2;if(box.hidden)return;
+ $('xList').innerHTML=ps.map((p,i)=>`<label class="xr"><input type="checkbox" data-xr="${i}"${xSel.has(i)?' checked':''}><span>${esc(p.name||'Room '+(i+1))}${i===PR.cur?' <em>(this room)</em>':''}</span></label>`).join('');
+ const n=xSel.size;$('xCount').textContent=n===ps.length?`All ${n} rooms will be exported.`:n?`${n} of ${ps.length} rooms will be exported.`:'Tick at least one room.'}
+const xIdx=()=>PR.pages.length<2?[0]:[...xSel].sort((a,b)=>a-b);
+const xName=(ext,ix)=>fname(ext,ix.length===1&&PR.pages.length>1?ix[0]:null);
+const xNeed=()=>{const ix=xIdx();if(!ix.length){toast('Tick at least one room to export');return null}return ix};
+$('xList').onchange=e=>{const t=e.target.closest('[data-xr]');if(!t)return;const i=+t.dataset.xr;if(t.checked)xSel.add(i);else xSel.delete(i);xRoomsUI()};
+$('xAll').onclick=()=>{xSel=new Set(PR.pages.map((p,i)=>i));xRoomsUI()};
+$('xCur').onclick=()=>{xSel=new Set([PR.cur]);xRoomsUI()};
+$('bExp').onclick=async()=>{$('fb').style.display='none';$('pv').removeAttribute('src');xSel=null;xRoomsUI();$('dExp').showModal();const r=await renderPng();$('pv').src=r.url};
 $('bX').onclick=()=>$('dExp').close();
 const busy=async(btn,fn)=>{btn.disabled=true;try{await fn()}catch(e){toast('Export failed: '+((e&&e.message)||e))}btn.disabled=false};
-$('bXlsx').onclick=e=>busy(e.currentTarget,async()=>dlSave(fname('xlsx'),await buildXlsx()));
-$('bPdf').onclick=e=>busy(e.currentTarget,async()=>dlSave(fname('pdf'),buildPdf()));
-$('bPng').onclick=e=>busy(e.currentTarget,async()=>{const r=await renderPng();if(r.blob)await dlSave(fname('png'),r.blob);else toast('The picture could not be made in this browser')});
-$('bSvgDl').onclick=()=>dlSave(fname('svg'),svgStr());
+$('bXlsx').onclick=e=>busy(e.currentTarget,async()=>{const ix=xNeed();if(ix)await dlSave(xName('xlsx',ix),await buildXlsx(ix))});
+$('bPdf').onclick=e=>busy(e.currentTarget,async()=>{const ix=xNeed();if(ix)await dlSave(xName('pdf',ix),buildPdf(ix))});
+const perRoom=async(ext,fn)=>{const ix=xNeed();if(!ix)return;for(const i of ix){await fn(i,fname(ext,PR.pages.length>1?i:null));if(ix.length>1)await new Promise(r=>setTimeout(r,400))}};
+$('bPng').onclick=e=>busy(e.currentTarget,()=>perRoom('png',async(i,n)=>{const r=await renderPng(pageSvg(i));if(r.blob)await dlSave(n,r.blob);else toast('The picture could not be made in this browser')}));
+$('bSvgDl').onclick=e=>busy(e.currentTarget,()=>perRoom('svg',async(i,n)=>dlSave(n,pageSvg(i))));
 $('bJson').onclick=()=>dlSave(fname('json'),projectJSON());
 $('bSvg').onclick=()=>copy(svgStr(),'SVG copied');
 $('bCsv').onclick=()=>copy(csv(),'Schedule copied as CSV');
