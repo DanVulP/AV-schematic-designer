@@ -336,6 +336,11 @@ function cablesSVG(){const out=[],skip=G&&G.mode==='wire'&&G.c;
   out.push(`<g><path d="${r.d}" fill="none" stroke="${st.c}" stroke-width="${on?4:2.4}" stroke-dasharray="${st.d}" stroke-linejoin="round" stroke-linecap="round"/><path class="hit" data-c="${c.id}" d="${r.d}" fill="none" stroke="transparent" stroke-width="20"/>
   <g pointer-events="none"><rect x="${r.lx-32}" y="${r.ly-9}" width="64" height="18" rx="9" fill="#fff" stroke="${st.c}" stroke-width="${on?2:1}"/><text x="${r.lx}" y="${r.ly+4}" text-anchor="middle" font-family="${FONT}" font-size="10.5" font-weight="600" fill="${st.c}">${c.id} ${esc(lab)}</text></g></g>`)});
  return out.join('')}
+function selChip(){if(!sel||!sel.c||(G&&G.mode!=='wait'))return'';const cs=S.cables.filter(okC),i=cs.findIndex(c=>c.id===sel.c);if(i<0)return'';const r=route(cs[i],S.cables.filter(okC).indexOf(cs[i]));return delChip(cs[i].id,r.lx,r.ly)}
+function delChip(id,x,yl){const k=Math.min(2.6,Math.max(1,.9/scl())),R=11*k,cx=x,y=yl-9-R-3;
+ return`<g class="cdel" data-c="${id}" style="cursor:pointer" role="button" aria-label="Delete cable ${id}"><circle cx="${cx}" cy="${y}" r="${R+8*k}" fill="transparent"/><circle cx="${cx}" cy="${y}" r="${R}" fill="#c0262d" stroke="#fff" stroke-width="${2*k}"/><path d="M${cx-4*k} ${y-4*k}L${cx+4*k} ${y+4*k}M${cx+4*k} ${y-4*k}L${cx-4*k} ${y+4*k}" stroke="#fff" stroke-width="${2.2*k}" stroke-linecap="round"/></g>`}
+function delCable(id){const c=S.cables.find(x=>x.id===id);if(!c)return;push();S.cables=S.cables.filter(x=>x!==c);sel=null;pend=null;all();toast(`${c.id} ${c.type} deleted. Undo brings it back.`)}
+function delDev(u){const d=dev(u);if(!d)return;push();S.cables=S.cables.filter(c=>c.a[0]!==u&&c.b[0]!==u);S.devices=S.devices.filter(x=>x!==d);sel=null;pend=null;all();toast(`${d.tag||'Device'} deleted. Undo brings it back.`)}
 function devSVG(d){const l=lib(d.lib),h=H(l),on=sel&&sel.d===d.u,lift=G&&G.mode==='dev'&&G.d===d;
   let g=`<g class="dev" data-u="${d.u}" transform="translate(${d.x},${d.y})"><rect x="${lift?7:3}" y="${lift?11:4}" width="${W}" height="${h}" rx="6" fill="${lift?'#0b102040':'#0b102018'}"/><rect width="${W}" height="${h}" rx="6" fill="#fff" stroke="${on?'#e0115f':'#0b1020'}" stroke-width="${on?2.6:1.3}"/>
   <path d="M0 6a6 6 0 0 1 6-6h${W-12}a6 6 0 0 1 6 6v30H0z" fill="${hc(l.brand)}"/><text x="10" y="16" font-family="${FONT}" font-size="13" font-weight="700" fill="#fff">${esc(cut(d.tag,24))}</text><text x="10" y="30" font-family="${FONT}" font-size="10" fill="#fff" opacity=".85">${esc(cut(full(l),42))}</text>`;
@@ -352,10 +357,10 @@ function draw(){
  const dt=new Date(),ds=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
  out.push(`<g transform="translate(1000,790)"><rect width="376" height="92" fill="#fff" stroke="#0b1020" stroke-width="1.5"/><rect width="376" height="26" fill="#1240e0"/><text x="10" y="18" font-family="${FONT}" font-size="12" font-weight="700" fill="#fff">SIGNAL LINE DIAGRAM</text>
  <text x="10" y="50" font-family="${FONT}" font-size="15" font-weight="700" fill="#0b1020">${esc(cut(S.title||'',40))}</text><line x1="0" y1="62" x2="376" y2="62" stroke="#0b1020"/><text x="10" y="80" font-family="${FONT}" font-size="11" fill="#0b1020">Date ${ds}</text><text x="150" y="80" font-family="${FONT}" font-size="11" fill="#0b1020">${S.devices.filter(okD).length} devices · ${S.cables.filter(okC).length} cables</text><text x="366" y="80" text-anchor="end" font-family="${FONT}" font-size="11" fill="#0b1020">AV-01</text></g>`);
- out.push(`<g id="lx" pointer-events="none">${overlaySVG()}</g>`);
+ out.push(`<g id="lx" pointer-events="none">${overlaySVG()}</g><g id="dx">${selChip()}</g>`);
  sheet.innerHTML=out.join('');
 }
-function live(){const lc=$('lc'),lx=$('lx');if(!lc||!lx){draw();return}lc.innerHTML=cablesSVG();lx.innerHTML=overlaySVG()}
+function live(){const lc=$('lc'),lx=$('lx');if(!lc||!lx){draw();return}lc.innerHTML=cablesSVG();lx.innerHTML=overlaySVG();const dx=$('dx');if(dx)dx.innerHTML=selChip()}
 function overlaySVG(){let o='';const ring=(x,y,r,c,w,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f||'none'}" stroke="${c}" stroke-width="${w}"/>`;
  if(G&&G.mode==='wire'){const F=G.F,t=G.tgt,p=G.p||F,col=t?(CAB[t.t]||CAB.LAN).c:'#e0115f',ex=t?t.x:p.x,ey=t?t.y:p.y;
   G.cands.forEach(k=>{if(k.ok)o+=ring(k.x,k.y,9,'#16a34a',2)});
@@ -376,11 +381,11 @@ function bar(){
   b.innerHTML=`<label style="display:flex;gap:8px;align-items:center">Tag<input id="tg" value="${esc(d.tag)}" maxlength="14" style="width:130px"></label><span class="grow">${esc(full(l))}</span><button id="dup">Duplicate</button><button class="del" id="dd">Delete</button>`;
   $('tg').onfocus=()=>push();$('tg').oninput=e=>{d.tag=e.target.value;draw();table();save()};
   $('dup').onclick=()=>{push();const sp=findSpot(d.lib,d.x,d.y+H(lib(d.lib))+40)||{x:d.x+30,y:d.y+30};const n=addDev(d.lib,sp.x,sp.y);sel={d:n.u};all();showDev(n)};
-  $('dd').onclick=()=>{push();S.cables=S.cables.filter(c=>c.a[0]!==d.u&&c.b[0]!==d.u);S.devices=S.devices.filter(x=>x!==d);sel=null;all()};return}
+  $('dd').onclick=()=>delDev(d.u);return}
  if(sel&&sel.c){const c=S.cables.find(x=>x.id===sel.c);if(!c||!okC(c)){sel=null;return bar()}
-  b.innerHTML=`<span class="grow"><b>${c.id} ${esc(c.type)}</b> ${esc(lbl(c.a))} → ${esc(lbl(c.b))}<br>Drag either end to another port to re-route it, or drag the line to move it.</span>${c.o?'<button id="cr">Reset path</button>':''}<button class="del" id="cd">Delete</button>`;
-  if(c.o)$('cr').onclick=()=>{push();c.o=0;all()};$('cd').onclick=()=>{push();S.cables=S.cables.filter(x=>x!==c);sel=null;all()};return}
- b.innerHTML=`<span class="grow">Drag from a port to another port to run a cable, or tap one port then another. Drag a device or a line to move it (on a touchscreen, press and hold first). Drag empty space to pan; pinch or Ctrl + scroll to zoom.</span>`;
+  b.innerHTML=`<span class="grow"><b>${c.id} ${esc(c.type)}</b> ${esc(lbl(c.a))} → ${esc(lbl(c.b))}<br>Drag either end to another port to re-route it, or drag the line to move it. To remove it, tap Delete cable or the red ×, or press Delete.</span>${c.o?'<button id="cr">Reset path</button>':''}<button class="del" id="cd">Delete cable</button>`;
+  if(c.o)$('cr').onclick=()=>{push();c.o=0;all()};$('cd').onclick=()=>delCable(c.id);return}
+ b.innerHTML=`<span class="grow">Drag from a port to another port to run a cable, or tap one port then another. Tap a cable to select it, then delete it. Drag a device or a line to move it (on a touchscreen, press and hold first). Drag empty space to pan; pinch or Ctrl + scroll to zoom.</span>`;
 }
 
 function table(){
@@ -444,7 +449,7 @@ const scl=()=>sheet.getBoundingClientRect().width/1400||1;
 const ptrs=new Map(),HOLD=220;let G=null,Z=null,raf=0;
 const keep=s=>{hist.push(s);if(hist.length>60)hist.shift()};
 const cableAt=(u,p)=>S.cables.find(c=>okC(c)&&((c.a[0]===u&&c.a[1]===p)||(c.b[0]===u&&c.b[1]===p)));
-function hitInfo(el){const f=s=>el&&el.closest?el.closest(s):null;let n=f('.port');if(n)return{t:'port',u:n.dataset.u,p:+n.dataset.p};n=f('.hit');if(n)return{t:'cab',c:n.dataset.c};n=f('.dev');if(n)return{t:'dev',u:n.dataset.u};return{t:'bg'}}
+function hitInfo(el){const f=s=>el&&el.closest?el.closest(s):null;let n=f('.cdel');if(n)return{t:'cdel',c:n.dataset.c};n=f('.port');if(n)return{t:'port',u:n.dataset.u,p:+n.dataset.p};n=f('.hit');if(n)return{t:'cab',c:n.dataset.c};n=f('.dev');if(n)return{t:'dev',u:n.dataset.u};return{t:'bg'}}
 function candidates(from,mc,end){const A=portXY(dev(from[0]),from[1]),out=[];
  S.devices.filter(okD).forEach(d=>lib(d.lib).ports.forEach((p,pi)=>{if(d.u===from[0]&&pi===from[1])return;
   const own=!!mc&&mc[end][0]===d.u&&mc[end][1]===pi,q=portXY(d,pi),t=cabType(A.t,q.t),busy=used(d.u,pi)&&!own;
@@ -497,6 +502,7 @@ function endWire(g){const t=g.tgt,c=g.c;
  if(c){if(c[g.end][0]===t.u&&c[g.end][1]===t.p){sel={c:c.id};all();return}push();c[g.end]=[t.u,t.p];c.type=t.t;c.o=0;sel={c:c.id};all();toast(`${c.id} moved to ${lbl(c[g.end])}`);return}
  push();const n=connect(g.from,[t.u,t.p],t.t);sel={c:n.id};all();toast(`${n.id} ${t.t} added`)}
 function tap(i){
+ if(i.t==='cdel'){delCable(i.c);return}
  if(i.t==='port'){const u=i.u,p=i.p;
   if(!pend){const c=cableAt(u,p);if(c){sel={c:c.id};draw();bar();return}pend=[u,p];sel=null;draw();bar();return}
   if(pend[0]===u&&pend[1]===p){pend=null;draw();bar();return}
@@ -510,7 +516,10 @@ function tap(i){
 sheet.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 sheet.addEventListener('contextmenu',e=>e.preventDefault());
 wrap.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=wrap.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top,ux=(wrap.scrollLeft+ox)/zoom,uy=(wrap.scrollTop+oy)/zoom;setZ(zoom*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.008));wrap.scrollLeft=ux*zoom-ox;wrap.scrollTop=uy*zoom-oy},{passive:false});
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&pend&&!document.querySelector('dialog[open]')){pend=null;draw();bar()}});
+window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;
+ if(e.key==='Escape'&&(pend||sel)){pend=null;sel=null;draw();bar();return}
+ if(e.key!=='Delete'&&e.key!=='Backspace')return;const t=e.target;if(t&&t.matches&&t.matches('input,select,textarea,[contenteditable],[contenteditable] *'))return;
+ if(G)return;if(sel&&sel.c){e.preventDefault();delCable(sel.c)}else if(sel&&sel.d){e.preventDefault();delDev(sel.d)}});
 
 // tools
 $('tb').addEventListener('input',e=>{const id=e.target.dataset.len;if(!id)return;const c=S.cables.find(x=>x.id===id);c.len=e.target.value.replace(/[^\d.]/g,'');bom();save()});
