@@ -537,7 +537,10 @@ const svgStr=()=>{const keep=sel,kp=pend;sel=null;pend=null;draw();const c=sheet
 function renderPng(){return new Promise(res=>{const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgStr()),im=new Image();
  im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=2800;cv.height=1800;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2800,1800);x.drawImage(im,0,0);cv.toBlob(b=>res({blob:b,url:cv.toDataURL('image/png')}),'image/png')}catch(e){res({blob:null,url})}};im.onerror=()=>res({blob:null,url});im.src=url})}
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){const f=$('fb');f.value=t;f.style.display='block';f.select();toast('Copy is blocked here. Select the text below and copy it.')}}
-async function dlSave(filename,data){if(!dl){toast('Downloads work when the page is opened from its claude.ai link.');return}
+const MIME={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf',png:'image/png',svg:'image/svg+xml',json:'application/json'};
+function blobDl(filename,data){const b=data instanceof Blob?data:new Blob([data],{type:MIME[filename.split('.').pop()]||'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');
+ a.href=u;a.download=filename;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Downloaded '+filename)}
+async function dlSave(filename,data){if(!dl){try{blobDl(filename,data)}catch(e){toast('Download unavailable here')}return}
  try{await dl.save({filename,data});toast('Saved '+filename)}catch(e){const c=e&&e.code;toast(c==='declined'?'Download cancelled':c==='host_unavailable'?'This app cannot save files. Open the page in a browser.':c==='rate_limited'?'Another download is waiting. Try again in a moment.':'Download unavailable here')}}
 const csv=()=>[['ID','From','To','Cable','Length (m)'],...S.cables.filter(okC).map(c=>[c.id,lbl(c.a),lbl(c.b),c.type,c.len])].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
 const end=a=>{const d=dev(a[0]),l=lib(d.lib);return{tag:d.tag,port:l.ports[a[1]][0],dev:full(l)}};
