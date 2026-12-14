@@ -6,7 +6,7 @@ The live version of the tool is the Claude artifact **AV Line Diagram Generator*
 
 ## Running it
 
-Open `index.html` in a modern browser. There is no build step and no server. Projects and the products you add are saved in the browser's local storage. When the page runs as the Claude artifact, added products are also kept in its shared product library, and any product saved only in the browser is copied back there when the page opens. On the GitHub copy, products stay in each browser only: use **Back up my products** to save them to a file and **Restore from backup** to load them on another device. The built-in assistant needs Claude and only works when the page runs as a Claude artifact; everything else works offline.
+Open `index.html` in a modern browser. There is no build step and no server. Projects and the products you add are saved in the browser's local storage. When the page runs as the Claude artifact, added products are also kept in its shared product library, and any product saved only in the browser is copied back there when the page opens. On the GitHub copy, the page also reads `products.json` from this repository, so products listed there show on every device that opens the link. To update it, tap **Back up my products**, rename the file to `products.json` and upload it here in place of the old one. **Restore from backup** loads a backup file into one browser. The built-in assistant needs Claude and only works when the page runs as a Claude artifact; everything else works offline.
 
 ## Features
 
