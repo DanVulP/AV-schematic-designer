@@ -129,7 +129,7 @@ input,select{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid
 </section>
 
 <section class="band lib" id="lib">
-<div class="lhead"><div><h2>Product library</h2><p class="note" style="margin:0">Green tags were checked against manufacturer datasheets or listings. Amber tags are typical layouts. Purple tags are products you added.</p></div><button class="pri" id="bNew">+ Add product</button></div>
+<div class="lhead"><div><h2>Product library</h2><p class="note" style="margin:0">Green tags were checked against manufacturer datasheets or listings. Amber tags are typical layouts. Purple tags are products you added.</p></div><div class="row" style="margin:0"><button id="bLibOut">Back up my products</button><button id="bLibIn">Restore from backup</button><input type="file" id="fLib" accept=".json,application/json" hidden><button class="pri" id="bNew">+ Add product</button></div></div>
 <span class="status local" id="status" role="status">Your products are saved in this browser.</span>
 <div class="search"><input id="q" type="search" placeholder="Search models, e.g. 500534 or Taurus" aria-label="Search products"></div>
 <div class="chips" id="brands"></div><div class="grid" id="models"></div></section>
@@ -516,6 +516,11 @@ function openEditor(src){
  $('pRows').innerHTML=(src?src.ports:[['HDMI In','hdmi','L'],['HDMI Out','hdmi','R'],['LAN','lan','R']]).map(portRow).join('');
  $('pDel').hidden=!mine;$('dP').showModal();(src?$('pM'):$('pB')).focus()}
 $('bNew').onclick=()=>openEditor(null);
+$('bLibOut').onclick=()=>{const U=USER();if(!U.length){toast('You have not added any products yet');return}const d=new Date();dlSave(`av-product-library-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`,JSON.stringify({app:'av-line-diagram',kind:'products',saved:d.toISOString(),products:U.map(p=>({id:p.id,...toDoc(p)}))},null,1))};
+$('bLibIn').onclick=()=>$('fLib').click();
+$('fLib').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(x){toast('That file is not a product backup');return}
+ const list=Array.isArray(j&&j.products)?j.products:[];let n=0;for(const o of list){const p=clean(String(o&&o.id||''),o);if(p&&!LIBM[p.id]){await saveProd(p);n++}}
+ libUI();all();toast(n?`${n} product${n>1?'s':''} restored to your library`:'No products found in that file')};
 $('pAdd').onclick=()=>{$('pRows').insertAdjacentHTML('beforeend',portRow(['','hdmi','R']));$('pRows').lastElementChild.querySelector('input').focus()};
 $('pRows').onclick=e=>{if(e.target.closest('[data-rmp]')){if($('pRows').children.length>1)e.target.closest('.prow').remove();else toast('A product needs at least one port')}};
 $('pCancel').onclick=()=>$('dP').close();
