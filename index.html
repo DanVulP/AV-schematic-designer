@@ -221,9 +221,11 @@ E('mx-500534t','MuxLab','USB-C 4-Port Ext. TX 500534','TX','ds','USB-C Host,usbc
 E('mx-500534r','MuxLab','USB-C 4-Port Ext. RX 500534','RX','ds','HDBT In,lan,L;USB-C 1,usbc,R;USB-C 2,usbc,R;USB-A 1,usba,R;USB-A 2,usba,R'),
 E('mx-500536t','MuxLab','USB-C Dual HDMI Ext. TX 500536','TX','ds','USB-C Host 1,usbc,L;USB-C Host 2,usbc,L;HDBT Out,lan,R;USB-C local,usbc,R;USB-A 1,usba,R;USB-A 2,usba,R'),
 E('mx-500536r','MuxLab','USB-C Dual HDMI Ext. RX 500536','RX','ds','HDBT In,lan,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;USB-C,usbc,R;USB-A 1,usba,R;USB-A 2,usba,R'),
-E('mx-500550','MuxLab','Dante USB Audio 500550','DAN','ds','USB-B,usbb,L;Dante LAN PoE,lan,R'),
-E('mx-500551','MuxLab','Dante Analog Encoder 500551','DAN','ds','Analog In,aud,L;Dante LAN,lan,R'),
-E('mx-500552','MuxLab','Dante Analog Decoder 500552','DAN','ds','Dante LAN,lan,L;Analog Out,aud,R'),
+E('mx-500550','MuxLab','Dante to USB Converter 500550','DAN','ds','USB-B (2ch audio),usbb,L;Dante LAN PoE,lan,R','2-channel, both ways: USB audio to Dante and Dante to USB. PoE or 5V from USB. USB A-B cable in the box'),
+E('mx-500551','MuxLab','Analog to Dante Encoder 500551','DAN','ds','Analog In,aud,L;Dante LAN PoE,lan,R','2-channel, balanced or unbalanced on Phoenix. PoE or 12V'),
+E('mx-500552','MuxLab','Dante to Analog Decoder 500552','DAN','ds','Dante LAN PoE,lan,L;Analog Out,aud,R','2-channel, balanced or unbalanced on Phoenix. PoE or 12V'),
+E('mx-500601','MuxLab','Dante 8-Ch Audio DSP 500601','DSP','ds','Mic/Line In 1,aud,L;Mic/Line In 2,aud,L;Mic/Line In 3,aud,L;Mic/Line In 4,aud,L;Mic/Line In 5,aud,L;Mic/Line In 6,aud,L;Mic/Line In 7,aud,L;Mic/Line In 8,aud,L;USB Audio (front),usbb,L;Line Out 1,aud,R;Line Out 2,aud,R;Line Out 3,aud,R;Line Out 4,aud,R;Line Out 5,aud,R;Line Out 6,aud,R;Line Out 7,aud,R;Line Out 8,aud,R;Dante Primary,lan,R;Dante Secondary,lan,R;Ethernet (control),lan,R','8x8 analog on Phoenix with 48V phantom, 8x8 Dante, USB 1 in/1 out. AC powered. RS-232, RS-485 and 8 GPIO not drawn. Check the front USB connector type'),
+E('mx-500765','MuxLab','4-Ch Analog/Dante Encoder-Decoder 500765','DAN','ds','Analog In 1-2,aud,L;Analog In 3-4,aud,L;Analog Out 1-2,aud,R;Analog Out 3-4,aud,R;Dante LAN PoE,lan,R','4 mic/line in and 4 out on Phoenix. PoE or 12V'),
 E('ne-barpro','Neat','Neat Bar Pro','CODEC','ds','HDMI In,hdmi,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;HDMI Out 3,hdmi,R;USB-C,usbc,R;LAN,lan,R;AUX (RJ45),lan,R'),
 E('ne-bar2','Neat','Neat Bar Gen 2','CODEC','ds','HDMI In,hdmi,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;USB-C,usbc,R;LAN,lan,R'),
 E('ne-board50','Neat','Neat Board 50"','BRD','ds','HDMI In,hdmi,L;HDMI Out,hdmi,R;USB-C,usbc,R;LAN,lan,R'),
@@ -266,7 +268,11 @@ E('g-disp','Generic','Display','DSP','typ','HDMI In 1,hdmi,L;HDMI In 2,hdmi,L;LA
 E('g-proj','Generic','Projector','PRJ','typ','HDMI In,hdmi,L;HDBT In,lan,L;LAN,lan,L'),
 E('g-lap','Generic','Laptop','LAP','typ','USB-C,usbc,R;HDMI Out,hdmi,R'),
 E('g-pc','Generic','Room PC','PC','typ','HDMI Out,hdmi,R;USB-C,usbc,R;USB-A 1,usba,R;USB-A 2,usba,R;LAN,lan,R'),
+E('g-hubc','Generic','USB-C to USB-A hub','USBH','typ','USB-C Upstream,usbc,L;USB-A 1,usba,R;USB-A 2,usba,R;USB-A 3,usba,R;USB-A 4,usba,R','4-port hub, USB-C to the host'),
+E('g-huba','Generic','USB-A to USB-A hub','USBH','typ','USB-A Upstream,usba,L;USB-A 1,usba,R;USB-A 2,usba,R;USB-A 3,usba,R;USB-A 4,usba,R','4-port hub, USB-A to the host on a USB A-A cable'),
 E('g-sw','Generic','PoE network switch','NSW','typ','LAN 1,lan,L;LAN 2,lan,L;LAN 3,lan,L;LAN 4,lan,L;LAN 5,lan,R;LAN 6,lan,R;LAN 7,lan,R;LAN 8,lan,R'),
+E('g-swmg16','Generic','Multi-gigabit PoE switch 16-port','NSW','typ','2.5G PoE+ 1,lan,L;2.5G PoE+ 2,lan,L;2.5G PoE+ 3,lan,L;2.5G PoE+ 4,lan,L;2.5G PoE+ 5,lan,L;2.5G PoE+ 6,lan,L;2.5G PoE+ 7,lan,L;2.5G PoE+ 8,lan,L;10G Uplink 1,lan,L;2.5G PoE+ 9,lan,R;2.5G PoE+ 10,lan,R;2.5G PoE+ 11,lan,R;2.5G PoE+ 12,lan,R;2.5G PoE+ 13,lan,R;2.5G PoE+ 14,lan,R;2.5G PoE+ 15,lan,R;2.5G PoE+ 16,lan,R;10G Uplink 2,lan,R','16x 2.5GbE PoE+ and 2x 10G uplinks (RJ45 or SFP+)'),
+E('g-swmg','Generic','Multi-gigabit PoE switch 8-port','NSW','typ','2.5G PoE+ 1,lan,L;2.5G PoE+ 2,lan,L;2.5G PoE+ 3,lan,L;2.5G PoE+ 4,lan,L;10G Uplink 1,lan,L;2.5G PoE+ 5,lan,R;2.5G PoE+ 6,lan,R;2.5G PoE+ 7,lan,R;2.5G PoE+ 8,lan,R;10G Uplink 2,lan,R','8x 2.5GbE PoE+ and 2x 10G uplinks (RJ45 or SFP+). For 2.5G devices such as Wi-Fi 7 access points or Dante and AV control networks'),
 E('g-sw10g','Generic','10G network switch (SDVoE)','NSW','typ','LAN 1,lan,L;LAN 2,lan,L;LAN 3,lan,L;LAN 4,lan,L;LAN 5,lan,R;LAN 6,lan,R;LAN 7,lan,R;LAN 8,lan,R','For Lightware TPN AV over IP: a 10GbE switch set up for SDVoE')
 ];
 const LIBM=Object.fromEntries(LIB.map(l=>[l.id,l]));
@@ -277,8 +283,8 @@ const hc=b=>HEAD[b]||PAL[[...b].reduce((a,c)=>a+c.charCodeAt(0),0)%PAL.length];
 const NAME={hdmi:'HDMI',usbc:'USB-C',usba:'USB-A',usbb:'USB-B',lan:'RJ45 / LAN',aud:'Audio'};
 const SHORT={hdmi:'HDMI',usbc:'USB-C',usba:'USB-A',usbb:'USB-B',lan:'RJ45',aud:'Audio'};
 const PT={hdmi:'#1240e0',usbc:'#7c3aed',usba:'#ea580c',usbb:'#0e9f6e',lan:'#475569',aud:'#b45309'};
-const CAB={'HDMI':{c:'#1240e0',d:''},'USB-C':{c:'#7c3aed',d:'9 4'},'USB A-C':{c:'#ea580c',d:'9 3 2 3'},'USB B-A':{c:'#0e9f6e',d:'3 3'},'LAN':{c:'#475569',d:'14 5'},'Audio':{c:'#b45309',d:'1 4'}};
-const PAIR={'hdmi|hdmi':'HDMI','usbc|usbc':'USB-C','usba|usbc':'USB A-C','usba|usbb':'USB B-A','lan|lan':'LAN','aud|aud':'Audio'};
+const CAB={'HDMI':{c:'#1240e0',d:''},'USB-C':{c:'#7c3aed',d:'9 4'},'USB A-C':{c:'#ea580c',d:'9 3 2 3'},'USB B-A':{c:'#0e9f6e',d:'3 3'},'USB A-A':{c:'#db2777',d:'6 3'},'LAN':{c:'#475569',d:'14 5'},'Audio':{c:'#b45309',d:'1 4'}};
+const PAIR={'hdmi|hdmi':'HDMI','usbc|usbc':'USB-C','usba|usbc':'USB A-C','usba|usbb':'USB B-A','lan|lan':'LAN','aud|aud':'Audio','usba|usba':'USB A-A'};
 const W=240,FONT='Inter, Arial, sans-serif',KEY='avlg-v3',OLDKEY='avlg-v2',PKEY='avlg-products';
 const ZC=[{s:'#1240e0',f:'#eef2ff'},{s:'#0e9f6e',f:'#e9f9f2'},{s:'#b45309',f:'#fdf6e7'},{s:'#7c3aed',f:'#f3effe'},{s:'#475569',f:'#eff2f6'}];
 const $=id=>document.getElementById(id);
@@ -300,9 +306,13 @@ function saveLocal(){try{localStorage.setItem(PKEY,JSON.stringify(LOC.map(p=>({i
 function loadLocal(){try{LOC=(JSON.parse(localStorage.getItem(PKEY))||[]).map(o=>clean(o.id,o)).filter(Boolean)}catch(e){LOC=[]}
  try{const old=JSON.parse(localStorage.getItem('avlg-v1'));if(old&&Array.isArray(old.custom))old.custom.forEach(o=>{const c=clean(o.id,o);if(c&&!LOC.some(x=>x.id===c.id))LOC.push(c)});saveLocal()}catch(e){}}
 function setMode(m){mode=m;const s=$('status');s.className='status'+(m==='shared'?'':' local');
- s.textContent=m==='shared'?'Your products are saved to the shared library. Anyone you share this page with sees them.'+(LOC.filter(p=>!DBP.some(d=>d.id===p.id)).length?' Some products are still only in this browser: open one and tap Save to move it.':''):'Your products are saved in this browser. Open the page from its claude.ai link to keep them in the shared library.'}
-async function saveProd(p){if(db&&mode==='shared'){try{await db.collection('products').doc(p.id).set(toDoc(p));const i=DBP.findIndex(x=>x.id===p.id);if(i>=0)DBP[i]=p;else DBP.push(p);LOC=LOC.filter(x=>x.id!==p.id);saveLocal();return true}catch(e){toast('Could not save to the shared library. '+((e&&e.message)||''));return false}}
- const i=LOC.findIndex(x=>x.id===p.id);if(i>=0)LOC[i]=p;else LOC.push(p);saveLocal();return true}
+ s.textContent=m==='shared'?'Your products are saved to the shared library and kept in this browser as a backup, so they stay on the page. Anyone you share this page with sees them.':'Your products are saved in this browser. Open the page from its claude.ai link to also keep them in the shared library.'}
+const upLoc=p=>{const i=LOC.findIndex(x=>x.id===p.id);if(i>=0)LOC[i]=p;else LOC.push(p);saveLocal()};
+let syncing=false;
+async function syncUp(){if(!db||syncing)return;const miss=LOC.filter(p=>!DBP.some(d=>d.id===p.id));if(!miss.length)return;syncing=true;let n=0;
+ for(const p of miss){try{await db.collection('products').doc(p.id).set(toDoc(p));n++}catch(e){}}syncing=false;if(n)toast(n+' saved product'+(n>1?'s were':' was')+' put back in the shared library from this browser.')}
+async function saveProd(p){upLoc(p);if(db&&mode==='shared'){try{await db.collection('products').doc(p.id).set(toDoc(p));const i=DBP.findIndex(x=>x.id===p.id);if(i>=0)DBP[i]=p;else DBP.push(p)}catch(e){toast('Saved in this browser. The shared library did not answer, so it will be sent there next time the page opens.')}}
+ return true}
 async function delProd(id){if(db&&mode==='shared'&&DBP.some(x=>x.id===id)){try{await db.collection('products').doc(id).delete();DBP=DBP.filter(x=>x.id!==id)}catch(e){toast('Could not delete from the shared library. '+((e&&e.message)||''));return false}}
  LOC=LOC.filter(x=>x.id!==id);saveLocal();return true}
 
@@ -356,7 +366,7 @@ function route(c,i){
 
 const BG=`<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eef1f8" stroke-width="1"/></pattern></defs><rect width="1400" height="900" fill="#fff"/><rect width="1400" height="900" fill="url(#g)"/><rect x="8" y="8" width="1384" height="884" fill="none" stroke="#0b1020" stroke-width="1.5"/>`;
 function cablesSVG(){const out=[],skip=G&&G.mode==='wire'&&G.c;
- S.cables.filter(okC).forEach((c,i)=>{if(c===skip)return;const r=route(c,i),st=CAB[c.type]||CAB.LAN,on=sel&&sel.c===c.id,lab=c.type==='USB A-C'?'A-C':c.type==='USB B-A'?'B-A':c.type;
+ S.cables.filter(okC).forEach((c,i)=>{if(c===skip)return;const r=route(c,i),st=CAB[c.type]||CAB.LAN,on=sel&&sel.c===c.id,lab=c.type.replace(/^USB (?=[AB]-)/,'');
   out.push(`<g><path d="${r.d}" fill="none" stroke="${st.c}" stroke-width="${on?4:2.4}" stroke-dasharray="${st.d}" stroke-linejoin="round" stroke-linecap="round"/><path class="hit" data-c="${c.id}" d="${r.d}" fill="none" stroke="transparent" stroke-width="20"/>
   <g pointer-events="none"><rect x="${r.lx-32}" y="${r.ly-9}" width="64" height="18" rx="9" fill="#fff" stroke="${st.c}" stroke-width="${on?2:1}"/><text x="${r.lx}" y="${r.ly+4}" text-anchor="middle" font-family="${FONT}" font-size="10.5" font-weight="600" fill="${st.c}">${c.id} ${esc(lab)}</text></g></g>`)});
  return out.join('')}
@@ -408,7 +418,7 @@ function draw(){
  const out=[BG,`<g id="zl">${zonesSVG()}</g>`,`<g id="lc">${cablesSVG()}</g>`];
  const top=G&&G.mode==='dev'?G.d.u:sel&&sel.d;S.devices.filter(okD).sort((a,b)=>(a.u===top)-(b.u===top)).forEach(d=>out.push(devSVG(d)));
  let lg=`<g transform="translate(24,818)"><rect width="760" height="64" fill="#fff" stroke="#0b1020"/><text x="12" y="20" font-family="${FONT}" font-size="11" font-weight="700" fill="#0b1020">CABLE LEGEND</text>`;
- Object.entries(CAB).forEach(([n,s],i)=>{const x=12+i*124;lg+=`<line x1="${x}" y1="42" x2="${x+36}" y2="42" stroke="${s.c}" stroke-width="2.6" stroke-dasharray="${s.d}" stroke-linecap="round"/><text x="${x+42}" y="46" font-family="${FONT}" font-size="11" fill="#0b1020">${n}</text>`});
+ Object.entries(CAB).forEach(([n,s],i)=>{const x=12+i*106;lg+=`<line x1="${x}" y1="42" x2="${x+36}" y2="42" stroke="${s.c}" stroke-width="2.6" stroke-dasharray="${s.d}" stroke-linecap="round"/><text x="${x+42}" y="46" font-family="${FONT}" font-size="11" fill="#0b1020">${n}</text>`});
  out.push(lg+'</g>');
  const dt=new Date(),ds=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
  out.push(`<g transform="translate(1000,790)"><rect width="376" height="92" fill="#fff" stroke="#0b1020" stroke-width="1.5"/><rect width="376" height="26" fill="#1240e0"/><text x="10" y="18" font-family="${FONT}" font-size="12" font-weight="700" fill="#fff">SIGNAL LINE DIAGRAM</text>
@@ -706,7 +716,7 @@ function pdfDiagram(o){
  o.push(RGB('#0b1020','RG'),'1.5 w','8 8 1384 884 re S','1 J 1 j');
  const zs=S.zones||[];zs.forEach(z=>{const c=ZC[z.c|0]||ZC[0];o.push(RGB(c.f,'rg'),rrect(z.x,z.y,z.w,z.h,10)+' f')});
  zs.forEach(z=>{const c=ZC[z.c|0]||ZC[0],lab=fit(z.label||'Zone',Math.max(10,z.w-38),12,1),lw=Math.max(30,Math.min(z.w-16,tw(lab,12,1)+22));o.push(RGB(c.s,'RG'),'1.6 w','[10 6] 0 d',rrect(z.x,z.y,z.w,z.h,10)+' S','[] 0 d',RGB(c.s,'rg'),rrect(z.x+8,z.y+8,lw,22,11)+' f');txt(o,z.x+19,z.y+23,lab,12,'#ffffff',1)});
- S.cables.filter(okC).forEach((c,i)=>{const r=route(c,i),st=CAB[c.type]||CAB.LAN,lab=c.id+' '+(c.type==='USB A-C'?'A-C':c.type==='USB B-A'?'B-A':c.type);
+ S.cables.filter(okC).forEach((c,i)=>{const r=route(c,i),st=CAB[c.type]||CAB.LAN,lab=c.id+' '+c.type.replace(/^USB (?=[AB]-)/,'');
   o.push(RGB(st.c,'RG'),'2.4 w',`[${st.d}] 0 d`,svgD(r.d)+' S','[] 0 d',RGB('#ffffff','rg'),'1 w',rrect(r.lx-32,r.ly-9,64,18,9)+' B');txt(o,r.lx,r.ly+4,lab,10.5,st.c,1,'middle')});
  S.devices.filter(okD).forEach(d=>{const l=lib(d.lib),h=H(l),x=0,y=0,k=.5523*6;o.push(`q ${F(zf(d))} 0 0 ${F(zf(d))} ${F(d.x)} ${F(d.y)} cm`);
   o.push(RGB('#e3e6ee','rg'),rrect(x+3,y+4,W,h,6)+' f',RGB('#ffffff','rg'),rrect(x,y,W,h,6)+' f',RGB(hc(l.brand),'rg'),`${F(x)} ${F(y+36)} m ${F(x)} ${F(y+6)} l ${F(x)} ${F(y+6-k)} ${F(x+6-k)} ${F(y)} ${F(x+6)} ${F(y)} c ${F(x+W-6)} ${F(y)} l ${F(x+W-6+k)} ${F(y)} ${F(x+W)} ${F(y+6-k)} ${F(x+W)} ${F(y+6)} c ${F(x+W)} ${F(y+36)} l h f`,RGB('#0b1020','RG'),'1.3 w',rrect(x,y,W,h,6)+' S');
@@ -715,7 +725,7 @@ function pdfDiagram(o){
    txt(o,p[2]==='L'?x+12:x+W-12,py+4,fit(p[0],W/2-16,10.5,0),10.5,'#0b1020',0,p[2]==='L'?'':'end');
    o.push(RGB(used(d.u,pi)?PT[p[1]]:'#ffffff','rg'),RGB(PT[p[1]],'RG'),'2 w',circ(px,py,5)+' B')});o.push('Q')});
  o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1 w','24 818 760 64 re B');txt(o,36,838,'CABLE LEGEND',11,'#0b1020',1);
- Object.entries(CAB).forEach(([n,s],i)=>{const x=36+i*124;o.push(RGB(s.c,'RG'),'2.6 w',`[${s.d}] 0 d`,`${x} 860 m ${x+36} 860 l S`,'[] 0 d');txt(o,x+42,864,n,11,'#0b1020',0)});
+ Object.entries(CAB).forEach(([n,s],i)=>{const x=36+i*106;o.push(RGB(s.c,'RG'),'2.6 w',`[${s.d}] 0 d`,`${x} 860 m ${x+36} 860 l S`,'[] 0 d');txt(o,x+42,864,n,11,'#0b1020',0)});
  const dt=new Date(),ds=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
  o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1.5 w','1000 790 376 92 re B',RGB('#1240e0','rg'),'1000 790 376 26 re f');
  txt(o,1010,808,'SIGNAL LINE DIAGRAM',12,'#ffffff',1);txt(o,1366,808,`Sheet ${PR.cur+1} of ${PR.pages.length}`,11,'#ffffff',0,'end');txt(o,1010,835,fit(PR.title||'',356,14,1),14,'#0b1020',1);txt(o,1010,851,fit(S.name||'',356,11.5,0),11.5,'#5b6478',0);
@@ -813,7 +823,7 @@ document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-style
  if(proposal||rooms)toast('Style changed. Generate again to use it.')};
 let smp=null,aiCtl=null,proposal=null,rooms=null,fpBlob=null;
 const AIERR={not_granted:'Claude is not allowed on this page. Allow it when the page asks, then try again.',sampling_disabled:'Claude is not available for this account.',rate_limited:'Too many requests just now, or you have reached your usage limit. Try again later.',session_expired:'Sign in to Claude again, then try again.',image_rejected:'That image could not be used. Try a PNG or JPG under 20 MB.',refused:'Claude could not help with that request. Try rewording it.',invalid_json:'The answer came back in the wrong shape. Try again.',empty_completion:'No answer came back. Try a shorter request.',images_unavailable:'Images cannot be sent from this view.',prompt_too_large:'The request is too long. Shorten it and try again.'};
-const RULES=`Cable rules: a cable joins two ports whose connector types match one of these pairs: hdmi+hdmi = HDMI, usbc+usbc = USB-C, usba+usbc = USB A-C, usba+usbb = USB B-A, lan+lan = LAN, aud+aud = Audio. No other pairs exist, so add an extender, encoder or switcher when the connectors differ. Each port takes at most one cable. Video flows from "out" ports to "in" ports. Network devices (codecs, touch panels, ClickShare, AVoIP, Dante, PoE cameras, ceiling mics) connect by LAN to a Generic PoE network switch (8 ports, add a second switch if more are needed). Use Generic displays, laptops, room PCs and projectors where the room needs them. Lightware links: a TPX or TPS transmitter connects straight to its receiver with one LAN (CAT6A) cable, with no switch between them. TPN endpoints (Taurus UCX-TPN transmitters and HDMI-TPN transmitters and receivers) each connect by LAN to a Generic 10G network switch (SDVoE), with one TPN-MMU-X100 whose AV LAN port goes to that 10G switch and whose Control LAN port goes to the ordinary PoE switch; never put a TPN or TPX link on the ordinary PoE switch. TPN endpoints that pair with the MMU: Taurus UCX-TPN transmitters, DCX-3x1-TPN-TX10, HDMI-TPN-TX107, TX107-V2, TX107D, TX207AU2K and TX207DU2K transmitters, and HDMI-TPN-RX107 family receivers. For USB KVM over TPN, pair a TX207AU2K or TX207DU2K (or a Taurus UCX-TPN) with an RX107AU2K, RX107AU2K-SR or RX107DU2K-SR. HDMI-TPN TX107 and RX107 can also be linked directly, point to point.`;
+const RULES=`Cable rules: a cable joins two ports whose connector types match one of these pairs: hdmi+hdmi = HDMI, usbc+usbc = USB-C, usba+usbc = USB A-C, usba+usbb = USB B-A, usba+usba = USB A-A (for USB-A hub uplinks only), lan+lan = LAN, aud+aud = Audio. No other pairs exist, so add an extender, encoder or switcher when the connectors differ. Each port takes at most one cable. Video flows from "out" ports to "in" ports. Network devices (codecs, touch panels, ClickShare, AVoIP, Dante, PoE cameras, ceiling mics) connect by LAN to a Generic PoE network switch (8 ports, add a second switch if more are needed). Use Generic displays, laptops, room PCs and projectors where the room needs them. Lightware links: a TPX or TPS transmitter connects straight to its receiver with one LAN (CAT6A) cable, with no switch between them. TPN endpoints (Taurus UCX-TPN transmitters and HDMI-TPN transmitters and receivers) each connect by LAN to a Generic 10G network switch (SDVoE), with one TPN-MMU-X100 whose AV LAN port goes to that 10G switch and whose Control LAN port goes to the ordinary PoE switch; never put a TPN or TPX link on the ordinary PoE switch. TPN endpoints that pair with the MMU: Taurus UCX-TPN transmitters, DCX-3x1-TPN-TX10, HDMI-TPN-TX107, TX107-V2, TX107D, TX207AU2K and TX207DU2K transmitters, and HDMI-TPN-RX107 family receivers. For USB KVM over TPN, pair a TX207AU2K or TX207DU2K (or a Taurus UCX-TPN) with an RX107AU2K, RX107AU2K-SR or RX107DU2K-SR. HDMI-TPN TX107 and RX107 can also be linked directly, point to point.`;
 const catFull=()=>USER().concat(LIB).map(l=>`${l.id} | ${l.brand} ${l.model} | tag ${l.cat} | ports: ${l.ports.map(p=>`${p[0]} [${p[2]==='L'?'in':'out'}, ${p[1]}]`).join('; ')}${l.n?` | note: ${l.n}`:''}`).join('\n');
 const catShort=()=>USER().concat(LIB).map(l=>`${l.id} | ${l.brand} ${l.model}${l.n?' ('+l.n+')':''}`).join('\n');
 function aiState(busy,msg){$('aiBusy').hidden=!busy;if(msg)$('aiMsg').textContent=msg;$('aiGo').disabled=busy||!smp;$('fpGo').disabled=busy||!smp||!fpBlob}
@@ -908,7 +918,7 @@ if(!window.claude||typeof claude.use!=='function')aiOff('The assistant works whe
  let d=null;try{d=await claude.use('db')}catch(e){}
  if(!d)return;db=d;
  const t=setTimeout(()=>{if(mode!=='shared')toast('The shared library is slow to answer. Your products are saved in this browser for now.')},10000);
- db.collection('products').onSnapshot(s=>{clearTimeout(t);DBP=s.docs.map(x=>clean(x.id,x.data())).filter(Boolean);setMode('shared');libUI();draw();table()},()=>{clearTimeout(t);toast('Could not reach the shared library. Saving in this browser.')});
+ db.collection('products').onSnapshot(s=>{clearTimeout(t);DBP=s.docs.map(x=>clean(x.id,x.data())).filter(Boolean);DBP.forEach(p=>{if(!LOC.some(x=>x.id===p.id))LOC.push(p)});saveLocal();setMode('shared');libUI();draw();table();syncUp()},()=>{clearTimeout(t);toast('Could not reach the shared library. Saving in this browser.')});
 })();
 }
 </script>

@@ -6,7 +6,7 @@ The live version of the tool is the Claude artifact **AV Line Diagram Generator*
 
 ## Running it
 
-Open `index.html` in a modern browser. There is no build step and no server. Projects are saved in the browser's local storage. The built-in assistant needs Claude and only works when the page runs as a Claude artifact; everything else works offline.
+Open `index.html` in a modern browser. There is no build step and no server. Projects and the products you add are saved in the browser's local storage. When the page runs as the Claude artifact, added products are also kept in its shared product library, and any product saved only in the browser is copied back there when the page opens. The built-in assistant needs Claude and only works when the page runs as a Claude artifact; everything else works offline.
 
 ## Features
 
@@ -26,6 +26,7 @@ Open `index.html` in a modern browser. There is no build step and no server. Pro
 | USB-C | USB-C to USB-C devices |
 | USB A-C | USB-A host to USB-C device |
 | USB B-A | USB-B device to USB-A host |
+| USB A-A | USB-A hub uplinks |
 | LAN | Network and HDBaseT / AV-over-IP links |
 | Audio | Analogue audio |
 
