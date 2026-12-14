@@ -294,17 +294,17 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
-let drag=null,S,PR,hist=[],sel=null,pend=null,zoom=1,brand='All',addOff=0,db=null,dl=null,mode='local',DBP=[],LOC=[],editing=null;
+let drag=null,S,PR,hist=[],sel=null,pend=null,zoom=1,brand='All',addOff=0,db=null,dl=null,mode='local',DBP=[],LOC=[],RP=[],editing=null;
 const sheet=$('sheet'),wrap=$('wrap');
 
 // products
 function clean(id,o){if(!o||typeof id!=='string')return null;const ports=(Array.isArray(o.ports)?o.ports:[]).slice(0,40).map(p=>Array.isArray(p)?p:[p&&p.n,p&&p.t,p&&p.s]).filter(p=>typeof p[0]==='string'&&p[0].trim()&&NAME[p[1]]&&(p[2]==='L'||p[2]==='R')).map(p=>[p[0].trim().slice(0,22),p[1],p[2]]);
  if(!ports.length)return null;return{id:id.slice(0,40),brand:String(o.brand||'Custom').slice(0,30),model:String(o.model||'Device').slice(0,50),cat:String(o.cat||'DEV').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'DEV',v:'you',ports,n:''}}
 const toDoc=p=>({brand:p.brand,model:p.model,cat:p.cat,ports:p.ports.map(x=>({n:x[0],t:x[1],s:x[2]}))});
-const USER=()=>{const ids=new Set(DBP.map(p=>p.id));return DBP.concat(LOC.filter(p=>!ids.has(p.id)))};
+const USER=()=>{const ids=new Set(DBP.map(p=>p.id)),a=DBP.concat(LOC.filter(p=>!ids.has(p.id)));a.forEach(p=>ids.add(p.id));return a.concat(RP.filter(p=>!ids.has(p.id)))};
 const full=l=>l.model.startsWith(l.brand)?l.model:l.brand+' '+l.model;
 const hn=l=>tw(full(l),12.5,1)<=W-20?full(l):l.model;
-const lib=id=>LIBM[id]||DBP.find(l=>l.id===id)||LOC.find(l=>l.id===id);
+const lib=id=>LIBM[id]||DBP.find(l=>l.id===id)||LOC.find(l=>l.id===id)||RP.find(l=>l.id===id);
 function saveLocal(){try{localStorage.setItem(PKEY,JSON.stringify(LOC.map(p=>({id:p.id,...toDoc(p)}))))}catch(e){}}
 function loadLocal(){try{LOC=(JSON.parse(localStorage.getItem(PKEY))||[]).map(o=>clean(o.id,o)).filter(Boolean)}catch(e){LOC=[]}
  try{const old=JSON.parse(localStorage.getItem('avlg-v1'));if(old&&Array.isArray(old.custom))old.custom.forEach(o=>{const c=clean(o.id,o);if(c&&!LOC.some(x=>x.id===c.id))LOC.push(c)});saveLocal()}catch(e){}}
@@ -928,6 +928,8 @@ PR.pages.forEach((p,i)=>withPage(i,fixTypes));
 $('title').value=PR.title||'';
 setZ(Math.max(.45,Math.min(1,(wrap.clientWidth-24)/1400)));
 setMode('local');libUI();all();applyPrefs();
+// products.json next to the page (the GitHub copy): every device reads the same saved products
+try{fetch('products.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{const L=(j&&Array.isArray(j.products)?j.products:Array.isArray(j)?j:[]).map(o=>clean(String(o&&o.id||''),o)).filter(Boolean);if(L.length){RP=L;libUI();all()}}).catch(()=>{})}catch(e){}
 if(!window.claude||typeof claude.use!=='function')aiOff('The assistant works when this page is opened from its claude.ai link.');aiState(false);
 
 (async()=>{
