@@ -37,6 +37,7 @@ Open `index.html` in a modern browser. There is no build step and no server. Pro
 - MuxLab
 - Neat
 - Insta360
+- Sennheiser
 - Lightware
 
 ## Design rules
