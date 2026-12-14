@@ -39,7 +39,7 @@ input,select{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid
 @media(max-width:600px){.tools{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px;gap:6px;scrollbar-width:none}.tools>*{flex:none}.tools button{padding:0 12px}.zoom{margin-left:0}}
 </style>
 <header class="top"><h1>AV line diagram</h1><input id="title" aria-label="Project name" value="" placeholder="Project name"><small>Drag from one port to another to run a cable. Press and hold a device, line or zone, then drag to move it. Drag empty space to pan. Add a room for each space in the project.</small></header>
-<nav class="tools"><button id="bAdd">+ Device</button><button id="bZone">+ Zone</button><button class="pri" id="bAi">Assistant</button><button id="bUndo">Undo</button><button id="bExp">Export</button><button id="bOpen">Open project</button><input type="file" id="fOpen" accept=".json,application/json" hidden><button id="bSample">Sample room</button><button id="bClear">Clear</button><div class="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button></div></nav>
+<nav class="tools"><button id="bAdd">+ Device</button><button id="bZone">+ Zone</button><button id="bSize">Page size</button><button class="pri" id="bAi">Assistant</button><button id="bUndo">Undo</button><button id="bExp">Export</button><button id="bOpen">Open project</button><input type="file" id="fOpen" accept=".json,application/json" hidden><button id="bSample">Sample room</button><button id="bClear">Clear</button><div class="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button></div></nav>
 <div class="pages" id="pages" role="tablist" aria-label="Rooms"></div>
 
 <style>
@@ -179,6 +179,11 @@ dialog label{display:grid;gap:4px;margin-bottom:10px;font-size:14px;font-weight:
 <dialog id="dRoom"><form id="fRoom"><h2 style="font-size:22px;margin-bottom:12px">Room</h2>
 <label>Room name<input id="rName" maxlength="40" required placeholder="Boardroom 3.02"></label>
 <div class="row"><button class="pri" type="submit">Save</button><button type="button" id="rDup">Duplicate room</button><button type="button" class="del" id="rDel">Delete room</button><button type="button" id="rCancel">Cancel</button></div></form></dialog>
+<dialog id="dSize"><form id="fSize"><h2 style="font-size:22px;margin-bottom:6px">Page size</h2><p class="note">Make the drawing sheet bigger when a design does not fit. Devices and text keep their size, so a bigger page gives a bigger PDF page.</p>
+<div id="szList" style="display:grid;gap:2px;margin-bottom:10px"></div>
+<div class="g2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label>Width<input id="szW" type="number" min="1000" max="5000" step="50" inputmode="numeric"></label><label>Height<input id="szH" type="number" min="700" max="4000" step="50" inputmode="numeric"></label></div>
+<label class="xr"><input type="checkbox" id="szAll"><span>Use this size for every room</span></label>
+<div class="row"><button class="pri" type="submit">Apply</button><button type="button" id="szCancel">Cancel</button></div></form></dialog>
 <dialog id="dExp"><h2 style="font-size:22px;margin-bottom:8px">Export</h2>
 <img id="pv" alt="Preview of the line diagram">
 <div id="xRooms" class="xrooms" hidden><div class="row" style="align-items:center;margin:10px 0 4px"><b style="font-size:15px">Rooms to export</b><button type="button" id="xAll">All rooms</button><button type="button" id="xCur">This room only</button></div>
@@ -294,8 +299,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
-let drag=null,S,PR,hist=[],sel=null,pend=null,zoom=1,brand='All',addOff=0,db=null,dl=null,mode='local',DBP=[],LOC=[],RP=[],editing=null;
+let SW=1400,SH=900,drag=null,S,PR,hist=[],sel=null,pend=null,zoom=1,brand='All',addOff=0,db=null,dl=null,mode='local',DBP=[],LOC=[],RP=[],editing=null;
 const sheet=$('sheet'),wrap=$('wrap');
+const SIZES=[['std','Standard',1400,900],['wide','Wide',2100,900],['tall','Tall',1400,1350],['large','Large',2100,1350],['xl','Extra large',2800,1800]];
+const dims=()=>{SW=S&&S.sw||1400;SH=S&&S.sh||900};
 
 // products
 function clean(id,o){if(!o||typeof id!=='string')return null;const ports=(Array.isArray(o.ports)?o.ports:[]).slice(0,40).map(p=>Array.isArray(p)?p:[p&&p.n,p&&p.t,p&&p.s]).filter(p=>typeof p[0]==='string'&&p[0].trim()&&NAME[p[1]]&&(p[2]==='L'||p[2]==='R')).map(p=>[p[0].trim().slice(0,22),p[1],p[2]]);
@@ -339,11 +346,11 @@ const cabType=(t1,t2)=>PAIR[[t1,t2].sort().join('|')];
 function save(){try{localStorage.setItem(KEY,snap())}catch(e){}}
 function push(){hist.push(snap());if(hist.length>60)hist.shift()}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3000)}
-function addDev(id,x,y){const l=lib(id),n=S.devices.filter(d=>okD(d)&&lib(d.lib).cat===l.cat).length+1;const d={u:'d'+(++S.k),lib:id,tag:l.cat+'-'+pad(n),x,y},zs=S.devices.map(zf);if(zs.length>1&&zs.every(v=>v===zs[0])&&zs[0]!==1){d.z=zs[0];d.x=Math.min(d.x,1390-DW(d))}S.devices.push(d);return d}
-function findSpot(id,px,py,skip,zz){const k=zz||1,h=H(lib(id))*k,w=W*k,Z=[{x:24,y:818,w:760,h:64},{x:1000,y:790,w:376,h:92}].concat(S.devices.filter(d=>okD(d)&&d.u!==skip).map(d=>({x:d.x-36,y:d.y-24,w:DW(d)+72,h:DH(d)+48})));
- let best=null,bd=1e12;for(let x=20;x<=1400-w-20;x+=20)for(let y=20;y<=880-h;y+=20){if(Z.some(z=>x<z.x+z.w&&x+w>z.x&&y<z.y+z.h&&y+h>z.y))continue;const dd=(x-px)**2+(y-py)**2;if(dd<bd){bd=dd;best={x,y}}}
+function addDev(id,x,y){dims();const l=lib(id),n=S.devices.filter(d=>okD(d)&&lib(d.lib).cat===l.cat).length+1;const d={u:'d'+(++S.k),lib:id,tag:l.cat+'-'+pad(n),x,y},zs=S.devices.map(zf);if(zs.length>1&&zs.every(v=>v===zs[0])&&zs[0]!==1){d.z=zs[0];d.x=Math.min(d.x,SW-10-DW(d))}S.devices.push(d);return d}
+function findSpot(id,px,py,skip,zz){const k=zz||1,h=H(lib(id))*k,w=W*k,Z=[{x:24,y:SH-82,w:760,h:64},{x:SW-400,y:SH-110,w:376,h:92}].concat(S.devices.filter(d=>okD(d)&&d.u!==skip).map(d=>({x:d.x-36,y:d.y-24,w:DW(d)+72,h:DH(d)+48})));
+ let best=null,bd=1e12;for(let x=20;x<=SW-w-20;x+=20)for(let y=20;y<=SH-20-h;y+=20){if(Z.some(z=>x<z.x+z.w&&x+w>z.x&&y<z.y+z.h&&y+h>z.y))continue;const dd=(x-px)**2+(y-py)**2;if(dd<bd){bd=dd;best={x,y}}}
  return best}
-function showDev(d){const sc=sheet.clientWidth/1400,h=DH(d);wrap.scrollTo({left:Math.max(0,(d.x+DW(d)/2)*sc-wrap.clientWidth/2+12),top:Math.max(0,(d.y+h/2)*sc-wrap.clientHeight/2+12),behavior:'smooth'})}
+function showDev(d){const sc=sheet.clientWidth/SW,h=DH(d);wrap.scrollTo({left:Math.max(0,(d.x+DW(d)/2)*sc-wrap.clientWidth/2+12),top:Math.max(0,(d.y+h/2)*sc-wrap.clientHeight/2+12),behavior:'smooth'})}
 function connect(a,b,type){S.n++;const c={id:'C'+pad(S.n),a,b,type,len:''};S.cables.push(c);return c}
 const pidx=(d,label)=>lib(d.lib).ports.findIndex(p=>p[0]===label);
 function fixTypes(){S.cables.forEach(c=>{if(!okC(c))return;const t=cabType(portXY(dev(c.a[0]),c.a[1]).t,portXY(dev(c.b[0]),c.b[1]).t);if(t)c.type=t})}
@@ -372,7 +379,7 @@ function bends(c,r){const k=Math.min(2.6,Math.max(1,.9/scl())),R=6*k,HR=14*k,pts
  segs(r).forEach(s=>{if(s.x!=null)pts.push([s.j,s.x,(s.a+s.b)/2,'ew']);else if(Math.abs(s.a-s.b)>=1){const lo=Math.min(s.a,s.b),hi=Math.max(s.a,s.b);let hx=(lo+hi)/2;if(hi-lo>110)hx=Math.min(hi-12,hx+48);pts.push([s.j,hx,s.y,'ns'])}});
  return pts.map(([key,x,y,cur])=>`<g class="bend" data-c="${c.id}" data-k="${key}" style="cursor:${cur}-resize" role="button" aria-label="Move this part of ${c.id}"><circle cx="${x}" cy="${y}" r="${HR}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${R}" fill="#fff" stroke="#e0115f" stroke-width="${2*k}"/></g>`).join('')}
 
-const BG=`<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eef1f8" stroke-width="1"/></pattern></defs><rect width="1400" height="900" fill="#fff"/><rect width="1400" height="900" fill="url(#g)"/><rect x="8" y="8" width="1384" height="884" fill="none" stroke="#0b1020" stroke-width="1.5"/>`;
+const BG=()=>`<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eef1f8" stroke-width="1"/></pattern></defs><rect width="${SW}" height="${SH}" fill="#fff"/><rect width="${SW}" height="${SH}" fill="url(#g)"/><rect x="8" y="8" width="${SW-16}" height="${SH-16}" fill="none" stroke="#0b1020" stroke-width="1.5"/>`;
 function cablesSVG(){const out=[],skip=G&&G.mode==='wire'&&G.c;
  S.cables.filter(okC).forEach((c,i)=>{if(c===skip)return;const r=route(c,i),st=CAB[c.type]||CAB.LAN,on=sel&&sel.c===c.id,lab=c.type.replace(/^USB (?=[AB]-)/,'');
   out.push(`<g><path d="${r.d}" fill="none" stroke="${st.c}" stroke-width="${on?4:2.4}" stroke-dasharray="${st.d}" stroke-linejoin="round" stroke-linecap="round"/><path class="hit" data-c="${c.id}" d="${r.d}" fill="none" stroke="transparent" stroke-width="20"/>
@@ -397,10 +404,10 @@ function delCable(id){const c=S.cables.find(x=>x.id===id);if(!c)return;push();S.
 function delDev(u){const d=dev(u);if(!d)return;push();S.cables=S.cables.filter(c=>c.a[0]!==u&&c.b[0]!==u);S.devices=S.devices.filter(x=>x!==d);sel=null;pend=null;all();toast(`${d.tag||'Device'} deleted. Undo brings it back.`)}
 function delZone(id){const z=zone(id);if(!z)return;push();S.zones=S.zones.filter(x=>x!==z);sel=null;all();toast(`${z.label||'Zone'} deleted. Undo brings it back.`)}
 function fitZone(z,ds){const x0=Math.min(...ds.map(d=>d.x))-30,y0=Math.min(...ds.map(d=>d.y))-46,x1=Math.max(...ds.map(d=>d.x+DW(d)))+30,y1=Math.max(...ds.map(d=>d.y+DH(d)))+24;
- z.x=Math.max(10,Math.round(x0/10)*10);z.y=Math.max(10,Math.round(y0/10)*10);z.w=Math.min(1390-z.x,Math.round((x1-z.x)/10)*10);z.h=Math.min(890-z.y,Math.round((y1-z.y)/10)*10)}
+ z.x=Math.max(10,Math.round(x0/10)*10);z.y=Math.max(10,Math.round(y0/10)*10);z.w=Math.min(SW-10-z.x,Math.round((x1-z.x)/10)*10);z.h=Math.min(SH-10-z.y,Math.round((y1-z.y)/10)*10)}
 function addZone(){push();S.zones=S.zones||[];S.zk=(S.zk|0)+1;const n=S.zones.length+1,z={id:'z'+S.zk,label:'Zone '+n,c:(n-1)%ZC.length,x:0,y:0,w:420,h:300};
  const d=sel&&sel.d&&dev(sel.d);
- if(okD(d))fitZone(z,[d]);else{const sc=sheet.clientWidth/1400;z.x=Math.round(Math.max(10,Math.min(1390-z.w,(wrap.scrollLeft+wrap.clientWidth/2)/sc-z.w/2))/10)*10;z.y=Math.round(Math.max(10,Math.min(880-z.h,(wrap.scrollTop+wrap.clientHeight/2)/sc-z.h/2))/10)*10}
+ if(okD(d))fitZone(z,[d]);else{const sc=sheet.clientWidth/SW;z.x=Math.round(Math.max(10,Math.min(SW-10-z.w,(wrap.scrollLeft+wrap.clientWidth/2)/sc-z.w/2))/10)*10;z.y=Math.round(Math.max(10,Math.min(SH-20-z.h,(wrap.scrollTop+wrap.clientHeight/2)/sc-z.h/2))/10)*10}
  S.zones.push(z);sel={z:z.id};pend=null;all();toast(okD(d)?`${z.label} drawn around ${d.tag}. Drag the corner to take in more devices.`:`${z.label} added. Drag its edge to move it and the corner to resize it.`)}
 function pagesUI(){const ps=PR.pages;
  $('pages').innerHTML=`<span class="lab">Rooms</span>`+ps.map((p,i)=>`<button class="pg" role="tab" data-pg="${i}" aria-selected="${i===PR.cur}" title="${i===PR.cur?'Tap again to rename':''}">${esc(cut(p.name||'Room '+(i+1),28))}</button>`).join('')+`<button class="pgx" id="pgAdd">+ Room</button><button class="pgx" id="pgRen">Rename</button>`;
@@ -423,13 +430,14 @@ function devSVG(d){const l=lib(d.lib),h=H(l),on=sel&&sel.d===d.u,lift=G&&G.mode=
    g+=`<text x="${p[2]==='L'?12:W-12}" y="${y+4}" text-anchor="${p[2]==='L'?'start':'end'}" font-family="${FONT}" font-size="10.5" fill="#0b1020">${esc(cut(p[0],20))}</text><circle cx="${x}" cy="${y}" r="${pd?7:5}" fill="${pd?'#e0115f':u?PT[p[1]]:'#fff'}" stroke="${PT[p[1]]}" stroke-width="2"/><circle class="port" data-u="${d.u}" data-p="${pi}" cx="${x}" cy="${y}" r="12" fill="transparent"/>`});
   return g+'</g>'}
 function draw(){
- const out=[BG,`<g id="zl">${zonesSVG()}</g>`,`<g id="lc">${cablesSVG()}</g>`];
+ dims();if(sheet.getAttribute('viewBox')!==`0 0 ${SW} ${SH}`){sheet.setAttribute('viewBox',`0 0 ${SW} ${SH}`);sheet.style.width=SW*zoom+'px';sheet.style.height=SH*zoom+'px'}
+ const out=[BG(),`<g id="zl">${zonesSVG()}</g>`,`<g id="lc">${cablesSVG()}</g>`];
  const top=G&&G.mode==='dev'?G.d.u:sel&&sel.d;S.devices.filter(okD).sort((a,b)=>(a.u===top)-(b.u===top)).forEach(d=>out.push(devSVG(d)));
- let lg=`<g transform="translate(24,818)"><rect width="760" height="64" fill="#fff" stroke="#0b1020"/><text x="12" y="20" font-family="${FONT}" font-size="11" font-weight="700" fill="#0b1020">CABLE LEGEND</text>`;
+ let lg=`<g transform="translate(24,${SH-82})"><rect width="760" height="64" fill="#fff" stroke="#0b1020"/><text x="12" y="20" font-family="${FONT}" font-size="11" font-weight="700" fill="#0b1020">CABLE LEGEND</text>`;
  Object.entries(CAB).forEach(([n,s],i)=>{const x=12+i*106;lg+=`<line x1="${x}" y1="42" x2="${x+36}" y2="42" stroke="${s.c}" stroke-width="2.6" stroke-dasharray="${s.d}" stroke-linecap="round"/><text x="${x+42}" y="46" font-family="${FONT}" font-size="11" fill="#0b1020">${n}</text>`});
  out.push(lg+'</g>');
  const dt=new Date(),ds=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
- out.push(`<g transform="translate(1000,790)"><rect width="376" height="92" fill="#fff" stroke="#0b1020" stroke-width="1.5"/><rect width="376" height="26" fill="#1240e0"/><text x="10" y="18" font-family="${FONT}" font-size="12" font-weight="700" fill="#fff">SIGNAL LINE DIAGRAM</text>
+ out.push(`<g transform="translate(${SW-400},${SH-110})"><rect width="376" height="92" fill="#fff" stroke="#0b1020" stroke-width="1.5"/><rect width="376" height="26" fill="#1240e0"/><text x="10" y="18" font-family="${FONT}" font-size="12" font-weight="700" fill="#fff">SIGNAL LINE DIAGRAM</text>
  <text x="366" y="18" text-anchor="end" font-family="${FONT}" font-size="11" fill="#fff" opacity=".9">Sheet ${PR.cur+1} of ${PR.pages.length}</text>
  <text x="10" y="45" font-family="${FONT}" font-size="14" font-weight="700" fill="#0b1020">${esc(cut(PR.title||'',44))}</text><text x="10" y="61" font-family="${FONT}" font-size="11.5" fill="#5b6478">${esc(cut(S.name||'',56))}</text><line x1="0" y1="68" x2="376" y2="68" stroke="#0b1020"/><text x="10" y="84" font-family="${FONT}" font-size="11" fill="#0b1020">Date ${ds}</text><text x="150" y="84" font-family="${FONT}" font-size="11" fill="#0b1020">${S.devices.filter(okD).length} devices · ${S.cables.filter(okC).length} cables</text><text x="366" y="84" text-anchor="end" font-family="${FONT}" font-size="11" fill="#0b1020">AV-${pad(PR.cur+1)}</text></g>`);
  out.push(`<g id="lx" pointer-events="none">${overlaySVG()}</g><g id="dx">${selChip()}</g>`);
@@ -456,9 +464,9 @@ function bar(){
   const zp=Math.round(zf(d)*100),zn=zoneOf(d);
   b.innerHTML=`<label style="display:flex;gap:8px;align-items:center">Tag<input id="tg" value="${esc(d.tag)}" maxlength="14" style="width:130px"></label><span class="sz" role="group" aria-label="Size"><button id="zs" aria-label="Smaller">−</button><output>${zp}%</output><button id="zb" aria-label="Larger">+</button></span><button id="zall">Same size for all</button><span class="grow">${esc(full(l))}${zn?' · in '+esc(zn.label||'Zone'):''}<span class="hint"><br>Drag the pink corner handle to resize.</span></span><button id="dup">Duplicate</button><button class="del" id="dd">Delete</button>`;
   $('tg').onfocus=()=>push();$('tg').oninput=e=>{d.tag=e.target.value;draw();table();save()};
-  const rs=z=>{z=Math.round(Math.max(.5,Math.min(1.6,z))*20)/20;if(z===zf(d))return;push();d.z=z;d.x=Math.min(d.x,1390-DW(d));all()};
+  const rs=z=>{z=Math.round(Math.max(.5,Math.min(1.6,z))*20)/20;if(z===zf(d))return;push();d.z=z;d.x=Math.min(d.x,SW-10-DW(d));all()};
   $('zs').onclick=()=>rs(zf(d)-.1);$('zb').onclick=()=>rs(zf(d)+.1);
-  $('zall').onclick=()=>{push();const z=zf(d);S.devices.forEach(o=>{o.z=z;o.x=Math.min(o.x,1390-DW(o))});all();toast(`Every device in this room is now ${Math.round(z*100)}%. Undo puts the sizes back.`)};
+  $('zall').onclick=()=>{push();const z=zf(d);S.devices.forEach(o=>{o.z=z;o.x=Math.min(o.x,SW-10-DW(o))});all();toast(`Every device in this room is now ${Math.round(z*100)}%. Undo puts the sizes back.`)};
   $('dup').onclick=()=>{push();const sp=findSpot(d.lib,d.x,d.y+DH(d)+40,null,zf(d))||{x:d.x+30,y:d.y+30};const n=addDev(d.lib,sp.x,sp.y);n.z=d.z;sel={d:n.u};all();showDev(n)};
   $('dd').onclick=()=>delDev(d.u);return}
  if(sel&&sel.c){const c=S.cables.find(x=>x.id===sel.c);if(!c||!okC(c)){sel=null;return bar()}
@@ -502,9 +510,9 @@ function libUI(){
 $('brands').onclick=e=>{const b=e.target.closest('[data-b]');if(b){brand=b.dataset.b;libUI()}};
 $('q').oninput=()=>libUI();
 $('models').onclick=e=>{const ed=e.target.closest('[data-ed]');if(ed){openEditor(lib(ed.dataset.ed));return}
- const b=e.target.closest('[data-add]');if(!b)return;push();const sc=sheet.clientWidth/1400,id=b.dataset.add;
+ const b=e.target.closest('[data-add]');if(!b)return;push();const sc=sheet.clientWidth/SW,id=b.dataset.add;
  const px=(wrap.scrollLeft+wrap.clientWidth/2)/sc-W/2,py=(wrap.scrollTop+wrap.clientHeight/3)/sc,spot=findSpot(id,px,py);
- const d=addDev(id,spot?spot.x:Math.round(Math.max(20,Math.min(1400-W-20,px))/10)*10,spot?spot.y:Math.round(Math.max(20,Math.min(700,py))/10)*10);sel={d:d.u};all();
+ const d=addDev(id,spot?spot.x:Math.round(Math.max(20,Math.min(SW-W-20,px))/10)*10,spot?spot.y:Math.round(Math.max(20,Math.min(SH-200,py))/10)*10);sel={d:d.u};all();
  wrap.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>showDev(d),350);toast(spot?d.tag+' added to the sheet':d.tag+' added. The sheet is full, so drag devices to make room.')};
 
 // product editor
@@ -539,7 +547,7 @@ $('dP').addEventListener('close',()=>{$('pDel').dataset.arm='';$('pDel').textCon
 
 // pointer handling: drag from a port to run or re-route a cable, drag a device or a line to move it (on touch, press and hold first), drag empty space to pan, pinch or Ctrl + scroll to zoom
 const svgPt=e=>{const p=sheet.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sheet.getScreenCTM().inverse())};
-const scl=()=>sheet.getBoundingClientRect().width/1400||1;
+const scl=()=>sheet.getBoundingClientRect().width/SW||1;
 const ptrs=new Map(),HOLD=220;let G=null,Z=null,raf=0;
 const keep=s=>{hist.push(s);if(hist.length>60)hist.shift()};
 const cableAt=(u,p)=>S.cables.find(c=>okC(c)&&((c.a[0]===u&&c.a[1]===p)||(c.b[0]===u&&c.b[1]===p)));
@@ -564,11 +572,11 @@ function frame(){raf=0;const g=G;if(!g||g.mode==='wait')return;
  const r=wrap.getBoundingClientRect(),E=40,vx=g.lx<r.left+E?-12:g.lx>r.right-E?12:0,vy=g.ly<r.top+E?-12:g.ly>r.bottom-E?12:0;let again=false;
  if(vx||vy){const a=wrap.scrollLeft,b=wrap.scrollTop;wrap.scrollLeft+=vx;wrap.scrollTop+=vy;again=wrap.scrollLeft!==a||wrap.scrollTop!==b}
  const s=svgPt({clientX:g.lx,clientY:g.ly});
- if(g.mode==='zone'){const z=g.z;z.x=Math.max(0,Math.min(1400-z.w,s.x-g.dx));z.y=Math.max(0,Math.min(900-z.h,s.y-g.dy));g.moved=true;live()}
- else if(g.mode==='rsz'){if(g.rk==='d'){const d=g.d,h=H(lib(d.lib)),z=Math.max((s.x-d.x)/W,(s.y-d.y)/h);d.z=Math.max(.5,Math.min(1.6,(1390-d.x)/W,z));if(g.el)g.el.setAttribute('transform',`translate(${d.x},${d.y}) scale(${d.z})`)}
-  else{const z=g.z;z.w=Math.max(80,Math.min(1400-z.x,s.x-z.x));z.h=Math.max(60,Math.min(900-z.y,s.y-z.y))}g.moved=true;live()}
- else if(g.mode==='dev'){const d=g.d;d.x=Math.max(10,Math.min(1390-DW(d),s.x-g.dx));d.y=Math.max(10,Math.min(860,s.y-g.dy));g.moved=true;if(g.el)g.el.setAttribute('transform',`translate(${d.x},${d.y})${zf(d)!==1?` scale(${zf(d)})`:''}`);live()}
- else if(g.mode==='seg'){const r=g.c.r,r0=g.r0,dx=s.x-g.s0.x,dy=s.y-g.s0.y;if(g.k==='ax'){for(let j=0;j<r.length;j+=2)r[j]=Math.max(10,Math.min(1390,r0[j]+dx))}else if(g.k%2)r[g.k]=Math.max(10,Math.min(890,r0[g.k]+dy));else r[g.k]=Math.max(10,Math.min(1390,r0[g.k]+dx));g.moved=true;live()}
+ if(g.mode==='zone'){const z=g.z;z.x=Math.max(0,Math.min(SW-z.w,s.x-g.dx));z.y=Math.max(0,Math.min(SH-z.h,s.y-g.dy));g.moved=true;live()}
+ else if(g.mode==='rsz'){if(g.rk==='d'){const d=g.d,h=H(lib(d.lib)),z=Math.max((s.x-d.x)/W,(s.y-d.y)/h);d.z=Math.max(.5,Math.min(1.6,(SW-10-d.x)/W,z));if(g.el)g.el.setAttribute('transform',`translate(${d.x},${d.y}) scale(${d.z})`)}
+  else{const z=g.z;z.w=Math.max(80,Math.min(SW-z.x,s.x-z.x));z.h=Math.max(60,Math.min(SH-z.y,s.y-z.y))}g.moved=true;live()}
+ else if(g.mode==='dev'){const d=g.d;d.x=Math.max(10,Math.min(SW-10-DW(d),s.x-g.dx));d.y=Math.max(10,Math.min(SH-40,s.y-g.dy));g.moved=true;if(g.el)g.el.setAttribute('transform',`translate(${d.x},${d.y})${zf(d)!==1?` scale(${zf(d)})`:''}`);live()}
+ else if(g.mode==='seg'){const r=g.c.r,r0=g.r0,dx=s.x-g.s0.x,dy=s.y-g.s0.y;if(g.k==='ax'){for(let j=0;j<r.length;j+=2)r[j]=Math.max(10,Math.min(SW-10,r0[j]+dx))}else if(g.k%2)r[g.k]=Math.max(10,Math.min(SH-10,r0[g.k]+dy));else r[g.k]=Math.max(10,Math.min(SW-10,r0[g.k]+dx));g.moved=true;live()}
  else if(g.mode==='wire'){g.p=s;const R=Math.max(18,26/scl());let best=null,bd=R*R,bad=null,bb=R*R;
   g.cands.forEach(k=>{const dd=(k.x-s.x)**2+(k.y-s.y)**2;if(k.ok){if(dd<bd){bd=dd;best=k}}else if(dd<bb){bb=dd;bad=k}});g.tgt=best;g.bad=best?null:bad;live()}
  if(again)schedule()}
@@ -594,9 +602,9 @@ function up(e){if(!ptrs.delete(e.pointerId))return;
  G=null;sheet.classList.remove('dragging','panning','wiring');
  if(e.type==='pointercancel'){if(g.snap)restore(g.snap);all();return}
  if(g.mode==='wait')return tap(g.info);
- if(g.mode==='zone'){const z=g.z;if(g.moved){z.x=Math.max(0,Math.min(1400-z.w,Math.round(z.x/10)*10));z.y=Math.max(0,Math.min(900-z.h,Math.round(z.y/10)*10));keep(g.snap)}all();return}
- if(g.mode==='rsz'){if(g.moved){if(g.rk==='d'){const d=g.d;d.z=Math.max(.5,Math.min(1.6,Math.round(d.z*20)/20));d.x=Math.min(d.x,1390-DW(d));if(d.z===1)delete d.z}else{const z=g.z;z.w=Math.max(80,Math.round(z.w/10)*10);z.h=Math.max(60,Math.round(z.h/10)*10)}keep(g.snap)}all();return}
- if(g.mode==='dev'){const d=g.d;if(g.moved){d.x=Math.max(10,Math.min(1390-DW(d),Math.round(d.x/10)*10));d.y=Math.max(10,Math.min(860,Math.round(d.y/10)*10));keep(g.snap)}all();return}
+ if(g.mode==='zone'){const z=g.z;if(g.moved){z.x=Math.max(0,Math.min(SW-z.w,Math.round(z.x/10)*10));z.y=Math.max(0,Math.min(SH-z.h,Math.round(z.y/10)*10));keep(g.snap)}all();return}
+ if(g.mode==='rsz'){if(g.moved){if(g.rk==='d'){const d=g.d;d.z=Math.max(.5,Math.min(1.6,Math.round(d.z*20)/20));d.x=Math.min(d.x,SW-10-DW(d));if(d.z===1)delete d.z}else{const z=g.z;z.w=Math.max(80,Math.round(z.w/10)*10);z.h=Math.max(60,Math.round(z.h/10)*10)}keep(g.snap)}all();return}
+ if(g.mode==='dev'){const d=g.d;if(g.moved){d.x=Math.max(10,Math.min(SW-10-DW(d),Math.round(d.x/10)*10));d.y=Math.max(10,Math.min(SH-40,Math.round(d.y/10)*10));keep(g.snap)}all();return}
  if(g.mode==='seg'){const c=g.c;if(g.moved){c.r=c.r.map(v=>Math.round(v/5)*5);keep(g.snap)}else if(!g.had)delete c.r;all();return}
  if(g.mode==='wire')endWire(g)}
 window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
@@ -630,20 +638,33 @@ window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))
 $('tb').addEventListener('input',e=>{const id=e.target.dataset.len;if(!id)return;const c=S.cables.find(x=>x.id===id);c.len=e.target.value.replace(/[^\d.]/g,'');bom();save()});
 $('tb').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;push();S.cables=S.cables.filter(c=>c.id!==id);if(sel&&sel.c===id)sel=null;all()});
 $('title').oninput=e=>{PR.title=e.target.value;draw();save()};
+const paper=(w,h)=>{const mm=Math.max(w*.8164+48,h*.8164+48)*.3528;return mm<=440?'A3':mm<=620?'A2':mm<=870?'A1':mm<=1220?'A0':'larger than A0'};
+function sizeUI(){const w=+$('szW').value,h=+$('szH').value,k=SIZES.findIndex(z=>z[2]===w&&z[3]===h);
+ $('szList').innerHTML=SIZES.map((z,i)=>`<label class="xr"><input type="radio" name="szp" value="${i}"${i===k?' checked':''}><span>${z[1]} <em>${z[2]} × ${z[3]} · ${paper(z[2],z[3])} PDF</em></span></label>`).join('')+`<label class="xr"><input type="radio" name="szp" value="c"${k<0?' checked':''}><span>Custom <em>${w} × ${h} · ${paper(w,h)} PDF</em></span></label>`}
+$('bSize').onclick=()=>{dims();$('szW').value=SW;$('szH').value=SH;$('szAll').checked=false;sizeUI();$('dSize').showModal()};
+$('szList').onchange=e=>{const v=e.target.value;if(v==null||v==='c')return;const z=SIZES[+v];$('szW').value=z[2];$('szH').value=z[3];sizeUI()};
+$('szW').oninput=$('szH').oninput=()=>sizeUI();
+$('szCancel').onclick=()=>$('dSize').close();
+$('fSize').onsubmit=e=>{e.preventDefault();const w=Math.round(Math.max(1000,Math.min(5000,+$('szW').value||1400))/10)*10,h=Math.round(Math.max(700,Math.min(4000,+$('szH').value||900))/10)*10;push();
+ ($('szAll').checked?PR.pages:[S]).forEach(p=>{if(w===1400&&h===900){delete p.sw;delete p.sh}else{p.sw=w;p.sh=h}
+  p.devices.forEach(d=>{const z=Math.max(.5,Math.min(1.6,+d.z||1));d.x=Math.max(10,Math.min(w-10-W*z,d.x));d.y=Math.max(10,Math.min(h-40,d.y))});
+  (p.zones||[]).forEach(z=>{z.w=Math.min(z.w,w);z.h=Math.min(z.h,h);z.x=Math.max(0,Math.min(w-z.w,z.x));z.y=Math.max(0,Math.min(h-z.h,z.y))});
+  p.cables.forEach(c=>{if(Array.isArray(c.r))c.r=c.r.map((v,j)=>Math.max(10,Math.min(j%2?h-10:w-10,v)))})});
+ $('dSize').close();all();toast(`Page is now ${w} × ${h} (${paper(w,h)} PDF). Undo puts it back.`)};
 $('bZone').onclick=()=>{addZone();wrap.scrollIntoView({behavior:'smooth',block:'start'})};
 $('bAdd').onclick=()=>$('lib').scrollIntoView({behavior:'smooth'});
 $('bUndo').onclick=()=>{if(!hist.length){toast('Nothing to undo');return}restore(hist.pop());sel=null;pend=null;$('title').value=PR.title||'';all()};
 $('bSample').onclick=()=>{push();sample();sel=null;pend=null;all();toast('Sample room loaded into this room. Undo restores your drawing.')};
 $('bClear').onclick=()=>{push();S.devices=[];S.cables=[];S.zones=[];S.n=0;sel=null;pend=null;all();toast('This room cleared. Undo brings it back.')};
-const setZ=z=>{zoom=Math.max(.3,Math.min(2,z));sheet.style.width=1400*zoom+'px';sheet.style.height=900*zoom+'px'};
+const setZ=z=>{zoom=Math.max(.3,Math.min(2,z));sheet.style.width=SW*zoom+'px';sheet.style.height=SH*zoom+'px'};
 $('zIn').onclick=()=>setZ(zoom*1.2);$('zOut').onclick=()=>setZ(zoom/1.2);
 
 const slug=t=>String(t||'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-');
 const fname=(ext,room)=>((slug(PR.title)||'line-diagram')+(room!=null&&PR.pages.length>1?'-'+(slug(PR.pages[room].name)||'room-'+(room+1)):''))+'.'+ext;
-const svgStr=()=>{const keep=sel,kp=pend;sel=null;pend=null;draw();const c=sheet.cloneNode(true);sel=keep;pend=kp;draw();c.removeAttribute('style');c.removeAttribute('class');c.setAttribute('width','2800');c.setAttribute('height','1800');c.querySelectorAll('.hit,.port,.zhit,#dx,#lx').forEach(n=>n.remove());return new XMLSerializer().serializeToString(c)};
+const svgStr=()=>{const keep=sel,kp=pend;sel=null;pend=null;draw();const c=sheet.cloneNode(true);sel=keep;pend=kp;draw();c.removeAttribute('style');c.removeAttribute('class');c.setAttribute('width',String(SW*2));c.setAttribute('height',String(SH*2));c.querySelectorAll('.hit,.port,.zhit,#dx,#lx').forEach(n=>n.remove());return new XMLSerializer().serializeToString(c)};
 const pageSvg=i=>{const ks=sel,kp=pend;sel=null;pend=null;try{return withPage(i,svgStr)}finally{sel=ks;pend=kp;draw()}};
 function renderPng(svg){return new Promise(res=>{const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg||svgStr()),im=new Image();
- im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=2800;cv.height=1800;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2800,1800);x.drawImage(im,0,0);cv.toBlob(b=>res({blob:b,url:cv.toDataURL('image/png')}),'image/png')}catch(e){res({blob:null,url})}};im.onerror=()=>res({blob:null,url});im.src=url})}
+ im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=im.naturalWidth||im.width||2800;cv.height=im.naturalHeight||im.height||1800;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0);cv.toBlob(b=>res({blob:b,url:cv.toDataURL('image/png')}),'image/png')}catch(e){res({blob:null,url})}};im.onerror=()=>res({blob:null,url});im.src=url})}
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){const f=$('fb');f.value=t;f.style.display='block';f.select();toast('Copy is blocked here. Select the text below and copy it.')}}
 const MIME={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf',png:'image/png',svg:'image/svg+xml',json:'application/json'};
 function blobDl(filename,data){const b=data instanceof Blob?data:new Blob([data],{type:MIME[filename.split('.').pop()]||'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -704,8 +725,7 @@ async function buildXlsx(idx){
  const core=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xe(title)}</dc:title><dc:creator>AV line diagram</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created></cp:coreProperties>`;
  const files=[{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:RS(R('rId1','officeDocument/2006/relationships/officeDocument','xl/workbook.xml')+R('rId2','package/2006/relationships/metadata/core-properties','docProps/core.xml'))},{name:'docProps/core.xml',data:core},
   {name:'xl/workbook.xml',data:wb},{name:'xl/_rels/workbook.xml.rels',data:RS(names.map((n,i)=>R('rId'+(i+1),'officeDocument/2006/relationships/worksheet',`worksheets/sheet${i+1}.xml`)).join('')+R('rId'+(NS+1),'officeDocument/2006/relationships/styles','styles.xml'))},{name:'xl/styles.xml',data:st}];
- const cx=1400*9525,cy=900*9525;
- pngs.forEach((png,i)=>{const n=i+1,diag=[[{v:title+(multi?' — '+rn(i):'')+' — line diagram',s:4}],[{v:png?'Picture of the drawing. The other sheets hold the editable data.':'The drawing picture could not be made in this browser. The other sheets hold the data.',s:5}]];
+ pngs.forEach((png,i)=>{const cx=(P[i].sw||1400)*9525,cy=(P[i].sh||900)*9525,n=i+1,diag=[[{v:title+(multi?' — '+rn(i):'')+' — line diagram',s:4}],[{v:png?'Picture of the drawing. The other sheets hold the editable data.':'The drawing picture could not be made in this browser. The other sheets hold the data.',s:5}]];
   files.push({name:`xl/worksheets/sheet${n}.xml`,data:sheetXML(diag,{cols:[12],drawing:!!png})});
   if(png)files.push({name:`xl/worksheets/_rels/sheet${n}.xml.rels`,data:RS(R('rId1','officeDocument/2006/relationships/drawing',`../drawings/drawing${n}.xml`))},
   {name:`xl/drawings/drawing${n}.xml`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Line diagram ${n}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`},
@@ -729,10 +749,10 @@ function rrect(x,y,w,h,r){const k=.5523*r;return[`${F(x+r)} ${F(y)} m`,`${F(x+w-
 function circ(x,y,r){const k=.5523*r;return`${F(x+r)} ${F(y)} m ${F(x+r)} ${F(y+k)} ${F(x+k)} ${F(y+r)} ${F(x)} ${F(y+r)} c ${F(x-k)} ${F(y+r)} ${F(x-r)} ${F(y+k)} ${F(x-r)} ${F(y)} c ${F(x-r)} ${F(y-k)} ${F(x-k)} ${F(y-r)} ${F(x)} ${F(y-r)} c ${F(x+k)} ${F(y-r)} ${F(x+r)} ${F(y-k)} ${F(x+r)} ${F(y)} c h`}
 function txt(o,x,y,s,size,color,b,anchor){const w=anchor?tw(s,size,b):0;const xx=anchor==='middle'?x-w/2:anchor==='end'?x-w:x;o.push(`BT /${b?'F2':'F1'} ${F(size)} Tf ${RGB(color,'rg')} 1 0 0 -1 ${F(xx)} ${F(y)} Tm ${pstr(s)} Tj ET`)}
 function svgD(d){let x=0,y=0;const out=[];for(const t of d.match(/[MHV][^MHV]*/g)){const n=t.slice(1).trim().split(/[\s,]+/).map(Number);if(t[0]==='M'){x=n[0];y=n[1];out.push(`${F(x)} ${F(y)} m`)}else if(t[0]==='H'){x=n[0];out.push(`${F(x)} ${F(y)} l`)}else{y=n[0];out.push(`${F(x)} ${F(y)} l`)}}return out.join(' ')}
-function pdfDiagram(o){
- o.push(RGB('#ffffff','rg'),'0 0 1400 900 re f',RGB('#eef1f8','RG'),'0.6 w');
- for(let x=20;x<1400;x+=20)o.push(`${x} 0 m ${x} 900 l S`);for(let y=20;y<900;y+=20)o.push(`0 ${y} m 1400 ${y} l S`);
- o.push(RGB('#0b1020','RG'),'1.5 w','8 8 1384 884 re S','1 J 1 j');
+function pdfDiagram(o){dims();const LY=SH-82,TX=SW-400,TY=SH-110;
+ o.push(RGB('#ffffff','rg'),`0 0 ${SW} ${SH} re f`,RGB('#eef1f8','RG'),'0.6 w');
+ for(let x=20;x<SW;x+=20)o.push(`${x} 0 m ${x} ${SH} l S`);for(let y=20;y<SH;y+=20)o.push(`0 ${y} m ${SW} ${y} l S`);
+ o.push(RGB('#0b1020','RG'),'1.5 w',`8 8 ${SW-16} ${SH-16} re S`,'1 J 1 j');
  const zs=S.zones||[];zs.forEach(z=>{const c=ZC[z.c|0]||ZC[0];o.push(RGB(c.f,'rg'),rrect(z.x,z.y,z.w,z.h,10)+' f')});
  zs.forEach(z=>{const c=ZC[z.c|0]||ZC[0],lab=fit(z.label||'Zone',Math.max(10,z.w-38),12,1),lw=Math.max(30,Math.min(z.w-16,tw(lab,12,1)+22));o.push(RGB(c.s,'RG'),'1.6 w','[10 6] 0 d',rrect(z.x,z.y,z.w,z.h,10)+' S','[] 0 d',RGB(c.s,'rg'),rrect(z.x+8,z.y+8,lw,22,11)+' f');txt(o,z.x+19,z.y+23,lab,12,'#ffffff',1)});
  S.cables.filter(okC).forEach((c,i)=>{const r=route(c,i),st=CAB[c.type]||CAB.LAN,lab=c.id+' '+c.type.replace(/^USB (?=[AB]-)/,'');
@@ -743,17 +763,17 @@ function pdfDiagram(o){
   const kk={L:0,R:0};l.ports.forEach((p,pi)=>{const py=y+54+kk[p[2]]++*20,px=p[2]==='L'?x:x+W;
    txt(o,p[2]==='L'?x+12:x+W-12,py+4,fit(p[0],W/2-16,10.5,0),10.5,'#0b1020',0,p[2]==='L'?'':'end');
    o.push(RGB(used(d.u,pi)?PT[p[1]]:'#ffffff','rg'),RGB(PT[p[1]],'RG'),'2 w',circ(px,py,5)+' B')});o.push('Q')});
- o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1 w','24 818 760 64 re B');txt(o,36,838,'CABLE LEGEND',11,'#0b1020',1);
- Object.entries(CAB).forEach(([n,s],i)=>{const x=36+i*106;o.push(RGB(s.c,'RG'),'2.6 w',`[${s.d}] 0 d`,`${x} 860 m ${x+36} 860 l S`,'[] 0 d');txt(o,x+42,864,n,11,'#0b1020',0)});
+ o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1 w',`24 ${LY} 760 64 re B`);txt(o,36,LY+20,'CABLE LEGEND',11,'#0b1020',1);
+ Object.entries(CAB).forEach(([n,s],i)=>{const x=36+i*106;o.push(RGB(s.c,'RG'),'2.6 w',`[${s.d}] 0 d`,`${x} ${LY+42} m ${x+36} ${LY+42} l S`,'[] 0 d');txt(o,x+42,LY+46,n,11,'#0b1020',0)});
  const dt=new Date(),ds=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
- o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1.5 w','1000 790 376 92 re B',RGB('#1240e0','rg'),'1000 790 376 26 re f');
- txt(o,1010,808,'SIGNAL LINE DIAGRAM',12,'#ffffff',1);txt(o,1366,808,`Sheet ${PR.cur+1} of ${PR.pages.length}`,11,'#ffffff',0,'end');txt(o,1010,835,fit(PR.title||'',356,14,1),14,'#0b1020',1);txt(o,1010,851,fit(S.name||'',356,11.5,0),11.5,'#5b6478',0);
- o.push(RGB('#0b1020','RG'),'1 w','1000 858 m 1376 858 l S');txt(o,1010,874,'Date '+ds,11,'#0b1020',0);
- txt(o,1150,874,`${S.devices.filter(okD).length} devices · ${S.cables.filter(okC).length} cables`,11,'#0b1020',0);txt(o,1366,874,'AV-'+pad(PR.cur+1),11,'#0b1020',0,'end')}
-function buildPdf(idx){const PW=1190.55,PH=841.89,pages=[],title=PR.title||'Line diagram',IX=Array.isArray(idx)&&idx.length?idx.filter(i=>PR.pages[i]):PR.pages.map((p,i)=>i);IX.forEach(i=>withPage(i,()=>pdfRoom(pages,PW,PH,title)));return pdfFile(pages,PW,PH,title)}
-function pdfRoom(pages,PW,PH,ptitle){const multi=PR.pages.length>1,title=multi?ptitle+' — '+(S.name||'Room '+(PR.cur+1)):ptitle;
- const s=Math.min((PW-48)/1400,(PH-48)/900),ox=(PW-1400*s)/2,oy=(PH-900*s)/2;
- const d=[`q ${F(s)} 0 0 ${F(-s)} ${F(ox)} ${F(PH-oy)} cm`];pdfDiagram(d);d.push('Q');pages.push(d);
+ o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1.5 w',`${TX} ${TY} 376 92 re B`,RGB('#1240e0','rg'),`${TX} ${TY} 376 26 re f`);
+ txt(o,TX+10,TY+18,'SIGNAL LINE DIAGRAM',12,'#ffffff',1);txt(o,TX+366,TY+18,`Sheet ${PR.cur+1} of ${PR.pages.length}`,11,'#ffffff',0,'end');txt(o,TX+10,TY+45,fit(PR.title||'',356,14,1),14,'#0b1020',1);txt(o,TX+10,TY+61,fit(S.name||'',356,11.5,0),11.5,'#5b6478',0);
+ o.push(RGB('#0b1020','RG'),'1 w',`${TX} ${TY+68} m ${TX+376} ${TY+68} l S`);txt(o,TX+10,TY+84,'Date '+ds,11,'#0b1020',0);
+ txt(o,TX+150,TY+84,`${S.devices.filter(okD).length} devices · ${S.cables.filter(okC).length} cables`,11,'#0b1020',0);txt(o,TX+366,TY+84,'AV-'+pad(PR.cur+1),11,'#0b1020',0,'end')}
+function buildPdf(idx){const PW=1190.55,PH=841.89,pages=[],title=PR.title||'Line diagram',IX=Array.isArray(idx)&&idx.length?idx.filter(i=>PR.pages[i]):PR.pages.map((p,i)=>i);IX.forEach(i=>withPage(i,()=>{dims();const k=Math.max(SW/1400,SH/900);pdfRoom(pages,PW,PH,title,Math.max(PW,(SW*.8164)+48),Math.max(PH,(SH*.8164)+48))}));return pdfFile(pages,PW,PH,title)}
+function pdfRoom(pages,PW,PH,ptitle,DW_,DH_){const multi=PR.pages.length>1,title=multi?ptitle+' — '+(S.name||'Room '+(PR.cur+1)):ptitle;
+ const s=Math.min((DW_-48)/SW,(DH_-48)/SH),ox=(DW_-SW*s)/2,oy=(DH_-SH*s)/2;
+ const d=[`q ${F(s)} 0 0 ${F(-s)} ${F(ox)} ${F(DH_-oy)} cm`];pdfDiagram(d);d.push('Q');d.w=DW_;d.h=DH_;pages.push(d);
  const cs=S.cables.filter(okC),cols=[['ID',50],['From device',95],['From port',150],['To device',95],['To port',150],['Cable',85],['Length (m)',75]],TW=cols.reduce((a,c)=>a+c[1],0),rowH=20,per=30;
  const dv={},cb={};S.devices.filter(okD).forEach(x=>{const k=full(lib(x.lib));dv[k]=(dv[k]||0)+1});cs.forEach(c=>{cb[c.type]=cb[c.type]||{n:0,m:0};cb[c.type].n++;cb[c.type].m+=parseFloat(c.len)||0});
  const chunks=[];for(let i=0;i<Math.max(1,cs.length);i+=per)chunks.push(cs.slice(i,i+per));
@@ -771,19 +791,20 @@ function pdfRoom(pages,PW,PH,ptitle){const multi=PR.pages.length>1,title=multi?p
   o.push('Q');pages.push(o)})}
 function pdfFile(pages,PW,PH,title){
  const objs=[null,'<< /Type /Catalog /Pages 2 0 R >>',null,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'],kids=[];
- pages.forEach(p=>{const c=p.join('\n');objs.push(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${objs.length-1} 0 R >>`);kids.push(`${objs.length-1} 0 R`)});
+ pages.forEach(p=>{const c=p.join('\n');objs.push(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${F(p.w||PW)} ${F(p.h||PH)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${objs.length-1} 0 R >>`);kids.push(`${objs.length-1} 0 R`)});
  objs[2]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;objs.push(`<< /Title ${pstr(title)} /Producer (AV line diagram) >>`);
  let out='%PDF-1.4\n';const off=[];for(let i=1;i<objs.length;i++){off[i]=out.length;out+=`${i} 0 obj\n${objs[i]}\nendobj\n`}
  const xr=out.length;out+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`+off.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length} /Root 1 0 R /Info ${objs.length-1} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
  return new Blob([out],{type:'application/pdf'})}
 
 // project file
-function normR(r){const a=Array.isArray(r)?r:r&&typeof r==='object'?[r.x1,r.y1,r.x2]:null;if(!a||a.length<3||a.length>41||!(a.length%2)||!a.every(v=>typeof v==='number'&&isFinite(v)))return{};return{r:a.map((v,j)=>Math.max(0,Math.min(j%2?900:1400,v)))}}
+function normR(r){const a=Array.isArray(r)?r:r&&typeof r==='object'?[r.x1,r.y1,r.x2]:null;if(!a||a.length<3||a.length>41||!(a.length%2)||!a.every(v=>typeof v==='number'&&isFinite(v)))return{};return{r:a.map((v,j)=>Math.max(0,Math.min(j%2?4000:5000,v)))}}
 function normPage(dr){if(!dr||!Array.isArray(dr.devices)||!Array.isArray(dr.cables))return null;
- const p={name:String(dr.name||'Room').slice(0,40),k:+dr.k||0,n:+dr.n||0,zk:+dr.zk||0,
-  devices:dr.devices.filter(d=>d&&typeof d.u==='string'&&typeof d.lib==='string').map(d=>{const o={u:d.u.slice(0,20),lib:d.lib.slice(0,40),tag:String(d.tag||'DEV').slice(0,14),x:Math.max(10,Math.min(1390-W*.5,+d.x||10)),y:Math.max(10,Math.min(860,+d.y||10))},z=Math.round(Math.max(.5,Math.min(1.6,+d.z||1))*20)/20;if(z!==1)o.z=z;return o}),
+ const MW=Math.round(Math.max(1000,Math.min(5000,+dr.sw||1400))),MH=Math.round(Math.max(700,Math.min(4000,+dr.sh||900)));
+ const p={name:String(dr.name||'Room').slice(0,40),...(MW!==1400||MH!==900?{sw:MW,sh:MH}:{}),k:+dr.k||0,n:+dr.n||0,zk:+dr.zk||0,
+  devices:dr.devices.filter(d=>d&&typeof d.u==='string'&&typeof d.lib==='string').map(d=>{const o={u:d.u.slice(0,20),lib:d.lib.slice(0,40),tag:String(d.tag||'DEV').slice(0,14),x:Math.max(10,Math.min(MW-10-W*.5,+d.x||10)),y:Math.max(10,Math.min(MH-40,+d.y||10))},z=Math.round(Math.max(.5,Math.min(1.6,+d.z||1))*20)/20;if(z!==1)o.z=z;return o}),
   cables:dr.cables.filter(c=>c&&Array.isArray(c.a)&&Array.isArray(c.b)).map(c=>({id:String(c.id||'C').slice(0,8),a:[String(c.a[0]),Math.max(0,parseInt(c.a[1])||0)],b:[String(c.b[0]),Math.max(0,parseInt(c.b[1])||0)],type:CAB[c.type]?c.type:'LAN',len:String(c.len||'').replace(/[^\d.]/g,'').slice(0,8),o:Math.max(-1400,Math.min(1400,parseInt(c.o)||0)),...normR(c.r)})),
-  zones:(Array.isArray(dr.zones)?dr.zones:[]).filter(z=>z&&typeof z.id==='string').slice(0,60).map(z=>{const w=Math.max(80,Math.min(1400,+z.w||300)),h=Math.max(60,Math.min(900,+z.h||200));return{id:z.id.slice(0,12),label:String(z.label??'Zone').slice(0,40),c:Math.max(0,Math.min(ZC.length-1,parseInt(z.c)||0)),x:Math.max(0,Math.min(1400-w,+z.x||0)),y:Math.max(0,Math.min(900-h,+z.y||0)),w,h}})};
+  zones:(Array.isArray(dr.zones)?dr.zones:[]).filter(z=>z&&typeof z.id==='string').slice(0,60).map(z=>{const w=Math.max(80,Math.min(MW,+z.w||300)),h=Math.max(60,Math.min(MH,+z.h||200));return{id:z.id.slice(0,12),label:String(z.label??'Zone').slice(0,40),c:Math.max(0,Math.min(ZC.length-1,parseInt(z.c)||0)),x:Math.max(0,Math.min(MW-w,+z.x||0)),y:Math.max(0,Math.min(MH-h,+z.y||0)),w,h}})};
  p.k=Math.max(p.k,0,...p.devices.map(d=>parseInt(d.u.slice(1))||0));p.n=Math.max(p.n,0,...p.cables.map(c=>parseInt(c.id.slice(1))||0));p.zk=Math.max(p.zk,0,...p.zones.map(z=>parseInt(z.id.slice(1))||0));return p}
 function normProject(j){if(!j||!Array.isArray(j.pages))return null;const pages=j.pages.slice(0,50).map(normPage).filter(Boolean);if(!pages.length)return null;
  return{title:String(j.title??'').slice(0,80),pages,cur:Math.max(0,Math.min(pages.length-1,parseInt(j.cur)||0))}}
@@ -926,7 +947,7 @@ if(!PR){PR={title:'Level 3 fit-out',pages:[newPage('Boardroom 3.02')],cur:0};S=P
 S=PR.pages[PR.cur];
 PR.pages.forEach((p,i)=>withPage(i,fixTypes));
 $('title').value=PR.title||'';
-setZ(Math.max(.45,Math.min(1,(wrap.clientWidth-24)/1400)));
+dims();setZ(Math.max(.45,Math.min(1,(wrap.clientWidth-24)/1400)));
 setMode('local');libUI();all();applyPrefs();
 // products.json next to the page (the GitHub copy): every device reads the same saved products
 try{fetch('products.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{const L=(j&&Array.isArray(j.products)?j.products:Array.isArray(j)?j:[]).map(o=>clean(String(o&&o.id||''),o)).filter(Boolean);if(L.length){RP=L;libUI();all()}}).catch(()=>{})}catch(e){}
