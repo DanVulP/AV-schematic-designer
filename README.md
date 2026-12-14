@@ -11,7 +11,7 @@ Open `index.html` in a modern browser. There is no build step and no server. Pro
 ## Features
 
 - **Product library** with a catalogue of real products and their named ports (inputs on the left, outputs on the right). Add, edit, duplicate or delete products and ports.
-- **Drag-and-drop canvas**: place devices, drag them smoothly, and connect ports with cable lines. Only port pairs that form a supported cable type can be connected. Paths can be reset, and the sheet supports zoom and undo.
+- **Drag-and-drop canvas**: place devices, drag them smoothly, and connect ports with cable lines. Only port pairs that form a supported cable type can be connected. Each cable has three draggable bend handles to route it around other devices, paths can be reset, and the sheet supports zoom and undo.
 - **Device tags** with a configurable tag prefix.
 - **Sample rooms**: huddle room, meeting room, training room, Lightware boardroom, full Neat and full Lightware designs.
 - **Assistant**: describe a room (or read a floor plan) and it proposes a design using only catalogue products and valid connections, then draws it on the sheet or places the products only.
