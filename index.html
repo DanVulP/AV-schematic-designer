@@ -236,6 +236,7 @@ E('ne-pad2','Neat','Neat Pad Gen 2','TCH','typ','LAN PoE,lan,R'),
 E('in-connect','Insta360','Insta360 Connect','VB','ds','HDMI In,hdmi,L;USB-A 2.0,usba,L;USB-A 3.0,usba,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;USB-C 3.0,usbc,R;LAN,lan,R'),
 E('in-wave','Insta360','Insta360 Wave','SPK','ds','USB-C,usbc,R'),
 E('in-link2pro','Insta360','Insta360 Link 2 Pro','CAM','ds','USB-C,usbc,R'),
+E('se-tccm','Sennheiser','TeamConnect Ceiling Medium (TCC M)','MIC','ds','PoE In / Dante I,lan,R;PoE Out / Dante II,lan,R;Analog Out,aud,R','Beamforming ceiling mic. PoE+ powered; PoE Out daisy-chains a second unit. Analog Out on a 3-pin Phoenix. No USB'),
 E('lw-ucx42','Lightware','Taurus UCX-4x2-HC40','UCX','typ','USB-C In 1,usbc,L;USB-C In 2,usbc,L;HDMI In 3,hdmi,L;HDMI In 4,hdmi,L;USB-B Host 3,usbb,L;USB-B Host 4,usbb,L;HDMI Out 1,hdmi,R;HDBT Out 2,lan,R;USB-A Hub 1,usba,R;USB-A Hub 2,usba,R;LAN,lan,R'),
 E('lw-ucx43tpn','Lightware','Taurus UCX-4x3-TPN-TX20','UCX','typ','USB-C In 1,usbc,L;USB-C In 2,usbc,L;HDMI In 3,hdmi,L;HDMI In 4,hdmi,L;USB-B Host 3,usbb,L;USB-B Host 4,usbb,L;HDMI Out 1,hdmi,R;HDMI Out 2,hdmi,R;TPN Out (10G),lan,R;USB-A 1,usba,R;USB-A 2,usba,R;USB-A 3,usba,R;USB-A 4,usba,R;LAN,lan,R;Audio Out,aud,R','AV over IP transmitter: TPN Out goes to a 10G switch. Check USB-A and LAN counts'),
 E('lw-ucx21tpn','Lightware','Taurus UCX-2x1-TPN-TX20','UCX','typ','USB-C In 1,usbc,L;HDMI In 2,hdmi,L;USB-B Host 2,usbb,L;TPN Out (10G),lan,R;USB-A 1,usba,R;USB-A 2,usba,R;LAN,lan,R;Audio Out,aud,R','No HDMI outputs. TPN Out goes to a 10G switch'),
@@ -276,8 +277,8 @@ E('g-swmg','Generic','Multi-gigabit PoE switch 8-port','NSW','typ','2.5G PoE+ 1,
 E('g-sw10g','Generic','10G network switch (SDVoE)','NSW','typ','LAN 1,lan,L;LAN 2,lan,L;LAN 3,lan,L;LAN 4,lan,L;LAN 5,lan,R;LAN 6,lan,R;LAN 7,lan,R;LAN 8,lan,R','For Lightware TPN AV over IP: a 10GbE switch set up for SDVoE')
 ];
 const LIBM=Object.fromEntries(LIB.map(l=>[l.id,l]));
-const BRANDS=['Barco','Lumens','MuxLab','Neat','Insta360','Lightware','Generic'];
-const HEAD={Barco:'#9f1d2b',Lumens:'#334155',MuxLab:'#7f1d1d',Neat:'#1e1b4b',Insta360:'#155e75',Lightware:'#9a3412',Generic:'#475569'};
+const BRANDS=['Barco','Lumens','MuxLab','Neat','Insta360','Sennheiser','Lightware','Generic'];
+const HEAD={Barco:'#9f1d2b',Lumens:'#334155',MuxLab:'#7f1d1d',Neat:'#1e1b4b',Insta360:'#155e75',Sennheiser:'#1f2937',Lightware:'#9a3412',Generic:'#475569'};
 const PAL=['#334155','#0f5132','#9a3412','#1e1b4b','#7f1d1d','#155e75','#6b21a8','#854d0e'];
 const hc=b=>HEAD[b]||PAL[[...b].reduce((a,c)=>a+c.charCodeAt(0),0)%PAL.length];
 const NAME={hdmi:'HDMI',usbc:'USB-C',usba:'USB-A',usbb:'USB-B',lan:'RJ45 / LAN',aud:'Audio'};
