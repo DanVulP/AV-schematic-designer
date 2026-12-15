@@ -1,6 +1,6 @@
 # AV Schematic Designer
 
-A single-page tool for drawing AV line diagrams (schematics) for meeting rooms. It runs entirely in the browser from one file, `index.html`.
+A proprietary single-page tool for drawing AV line diagrams (schematics) for meeting rooms. It runs entirely in the browser from one file, `index.html`.
 
 The live version of the tool is the Claude artifact **AV Line Diagram Generator**. This repository keeps a copy of its source.
 
@@ -43,3 +43,11 @@ Open `index.html` in a modern browser. There is no build step and no server. Pro
 ## Design rules
 
 Room designs use only catalogue products and their port names, and only connect ports that form one of the cable types above. When a brief does not say, the designer asks whether to make a full Neat solution or a mixed-brand design.
+
+## Copyright and licence
+
+Copyright © 2026 Daniel Kong. All rights reserved.
+
+This is **proprietary software, not open source**. The code is public only so the tool can be hosted and used. You may use the hosted page to draw your own diagrams, and the diagrams you make are yours. You may not copy, re-host, modify, redistribute, sell or rebrand the tool, extract its product catalogue or sample designs, or use any of it to train AI models without written permission. See [LICENSE](LICENSE) for the full terms and [NOTICE.md](NOTICE.md) for a summary and how to report misuse.
+
+Product and brand names are trademarks of their respective owners and are used only to identify products.
