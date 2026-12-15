@@ -23,7 +23,7 @@ input,select{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid
 .pri{background:var(--co);color:#fff;border-color:var(--co)}.del{color:#c0262d}
 .band{padding:20px max(4vw,14px)}.note{color:var(--mute);font-size:13px;margin:0 0 12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><script>try{const v=localStorage.getItem("avlg-scheme");if(["orange","green","pink","mix"].includes(v))document.documentElement.dataset.nbg=v}catch(e){}</script></head><body>
 
 <style>
 .top{background:var(--co);color:#fff;padding:16px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
@@ -38,7 +38,29 @@ input,select{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid
 .pages .pgx{min-height:40px;font-size:14px}.pages .lab{font-size:13px;color:var(--mute);margin-right:2px}.zoom button{width:44px;padding:0}
 @media(max-width:600px){.tools{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px;gap:6px;scrollbar-width:none}.tools>*{flex:none}.tools button{padding:0 12px}.zoom{margin-left:0}}
 </style>
-<header class="top"><h1>AV line diagram</h1><input id="title" aria-label="Project name" value="" placeholder="Project name"><small>Drag from one port to another to run a cable. Press and hold a device, line or zone, then drag to move it. Drag empty space to pan. Add a room for each space in the project.</small></header>
+<style>
+/* colour schemes: Default keeps the cobalt look; the neon ones set data-nbg on the root */
+:root[data-nbg]{color-scheme:light;--ink:#0a0a0a;--mute:#1f1f1f;--pan:#ffffff;--line:#0a0a0a40;--co:#0a0a0a;--ac:#ff1f8e}
+:root[data-nbg=orange]{--bg:#ff5e00;--nb:#ff5e00}:root[data-nbg=green]{--bg:#39ff14;--nb:#39ff14}:root[data-nbg=pink]{--bg:#ff1f8e;--nb:#ff1f8e;--ac:#ff5e00}
+:root[data-nbg=mix]{--bg:#ff1f8e;--nb:#39ff14}
+:root[data-nbg=mix] body{background:linear-gradient(135deg,#ff5e00 0%,#ff1f8e 50%,#39ff14 100%) fixed}
+:root[data-nbg] .top{background:#0a0a0a;color:var(--nb);border-bottom:4px solid var(--nb)}
+:root[data-nbg=mix] .top{border-image:linear-gradient(90deg,#ff5e00,#ff1f8e,#39ff14) 1}
+:root[data-nbg=mix] .top h1{background:linear-gradient(90deg,#ff5e00,#ff1f8e 55%,#39ff14);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-nbg] .top small{color:#f2f2f2}
+:root[data-nbg] .top input,:root[data-nbg] .top select{background:#ffffffe6;color:#0a0a0a;border-color:#ffffff80}
+:root[data-nbg] .pri,:root[data-nbg] .pages .pg[aria-selected=true],:root[data-nbg] .seg button[aria-checked=true],:root[data-nbg] .chips button[aria-pressed=true],:root[data-nbg] .tabs button[aria-selected=true]{background:#0a0a0a;color:var(--nb);border-color:#0a0a0a;font-weight:600}
+html:root[data-nbg=mix] .pri{color:#ff5e00}html:root[data-nbg=mix] .chips button[aria-pressed=true],html:root[data-nbg=mix] .tabs button[aria-selected=true]{color:#ff1f8e}
+:root[data-nbg] .tg input:checked{background:#0a0a0a}
+:root[data-nbg] .pages,:root[data-nbg] .wrap{background:#0a0a0a1a}
+:root[data-nbg] .tools{background:#fff}
+:root[data-nbg] .bar{border-top-color:#0a0a0a}
+:root[data-nbg] .status{background:#fff;border:1px solid #0a0a0a}
+:root[data-nbg] .card .ed{color:#0a0a0a;font-weight:600}
+.top select{background:#ffffff1a;border-color:#fff6;color:inherit;font-size:15px}.top select option{color:#0b1020;background:#fff}
+.scheme{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+</style>
+<header class="top"><h1>AV line diagram</h1><input id="title" aria-label="Project name" value="" placeholder="Project name"><label class="scheme">Colour scheme<select id="scheme" aria-label="Colour scheme"><option value="">Default</option><option value="orange">Neon orange</option><option value="green">Neon green</option><option value="pink">Neon pink</option><option value="mix">Neon mix (all three)</option></select></label><small>Drag from one port to another to run a cable. Press and hold a device, line or zone, then drag to move it. Drag empty space to pan. Add a room for each space in the project.</small></header>
 <nav class="tools"><button id="bAdd">+ Device</button><button id="bZone">+ Zone</button><button id="bSize">Page size</button><button class="pri" id="bAi">Assistant</button><button id="bUndo">Undo</button><button id="bExp">Export</button><button id="bOpen">Open project</button><input type="file" id="fOpen" accept=".json,application/json" hidden><button id="bSample">Sample room</button><button id="bClear">Clear</button><div class="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button></div></nav>
 <div class="pages" id="pages" role="tablist" aria-label="Rooms"></div>
 
@@ -652,6 +674,8 @@ $('fSize').onsubmit=e=>{e.preventDefault();const w=Math.round(Math.max(1000,Math
   (p.zones||[]).forEach(z=>{z.w=Math.min(z.w,w);z.h=Math.min(z.h,h);z.x=Math.max(0,Math.min(w-z.w,z.x));z.y=Math.max(0,Math.min(h-z.h,z.y))});
   p.cables.forEach(c=>{if(Array.isArray(c.r))c.r=c.r.map((v,j)=>Math.max(10,Math.min(j%2?h-10:w-10,v)))})});
  $('dSize').close();all();toast(`Page is now ${w} × ${h} (${paper(w,h)} PDF). Undo puts it back.`)};
+{const sc=$('scheme'),cur=document.documentElement.dataset.nbg||'';sc.value=cur;
+ sc.onchange=()=>{const v=sc.value;if(v)document.documentElement.dataset.nbg=v;else delete document.documentElement.dataset.nbg;try{localStorage.setItem('avlg-scheme',v)}catch(e){}toast(v?sc.options[sc.selectedIndex].text+' colour scheme on. Choose Default to go back.':'Default colour scheme')}}
 $('bZone').onclick=()=>{addZone();wrap.scrollIntoView({behavior:'smooth',block:'start'})};
 $('bAdd').onclick=()=>$('lib').scrollIntoView({behavior:'smooth'});
 $('bUndo').onclick=()=>{if(!hist.length){toast('Nothing to undo');return}restore(hist.pop());sel=null;pend=null;$('title').value=PR.title||'';all()};
