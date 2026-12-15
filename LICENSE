@@ -1,0 +1,67 @@
+Copyright (c) 2026 Daniel Kong. All rights reserved.
+
+AV Schematic Designer (also published as "AV Line Diagram Generator")
+
+PROPRIETARY LICENSE
+
+This repository and everything in it, including the source code, the page
+design, the product catalogue and port data, the sample room designs, the
+written content and any images (together, the "Software"), is the property
+of Daniel Kong and is protected by copyright law and international treaties.
+
+The Software is NOT open source. Making this repository publicly visible does
+not grant any licence to it. No rights are granted except those written below.
+
+1. Permitted use
+   You may open and use the hosted version of the Software in a web browser
+   to draw diagrams for your own projects. Diagrams, schedules and other
+   exports you create with it are yours.
+
+2. Restrictions
+   Without the prior written permission of the copyright holder, you may not:
+   a. copy, reproduce, download for redistribution, or mirror the Software,
+      in whole or in part;
+   b. modify, adapt, translate, or create derivative works based on the
+      Software;
+   c. distribute, publish, sublicense, sell, rent, lease or otherwise make
+      the Software available to any third party, including as a hosted or
+      online service;
+   d. use the Software, or any part of it, in a commercial product or
+      service, or offer it under your own name or brand;
+   e. remove, alter or obscure any copyright notice, licence text or other
+      proprietary marking;
+   f. reverse engineer, decompile or extract the product catalogue, port
+      data or sample designs for use elsewhere;
+   g. use the Software or its contents to train, fine-tune or evaluate any
+      machine learning or artificial intelligence model, or include it in
+      any dataset.
+
+3. Forks
+   GitHub's Terms of Service allow other users to view and fork public
+   repositories within GitHub. A fork made under those terms does not grant
+   any right to use, modify or distribute the Software outside GitHub, or
+   any right beyond those in section 1.
+
+4. Trademarks
+   Product names, brand names and trademarks of third parties (for example
+   Barco, ClickShare, Lumens, MuxLab, Neat, Insta360, Sennheiser and
+   Lightware) belong to their respective owners and are used only to
+   identify their products. No affiliation or endorsement is implied.
+
+5. Termination
+   Any use in breach of this licence ends your permission to use the
+   Software immediately. The copyright holder may seek all remedies
+   available by law, including injunctions, damages and takedown notices
+   under the Digital Millennium Copyright Act or equivalent laws.
+
+6. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. DIAGRAMS PRODUCED
+   WITH THE SOFTWARE MUST BE CHECKED BY A QUALIFIED PERSON BEFORE USE. IN NO
+   EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS
+   USE.
+
+Permission requests: contact the copyright holder through
+https://github.com/DanVulP
