@@ -23,7 +23,7 @@ input,select{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid
 .pri{background:var(--co);color:#fff;border-color:var(--co)}.del{color:#c0262d}
 .band{padding:20px max(4vw,14px)}.note{color:var(--mute);font-size:13px;margin:0 0 12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><script>try{const v=localStorage.getItem("avlg-scheme");if(["orange","green","pink","mix"].includes(v))document.documentElement.dataset.nbg=v}catch(e){}</script></head><body>
+</style><script>try{const v=localStorage.getItem("avlg-scheme");if(["orange","green","pink","mix","bp"].includes(v))document.documentElement.dataset.nbg=v}catch(e){}</script></head><body>
 
 <style>
 .top{background:var(--co);color:#fff;padding:16px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
@@ -57,10 +57,19 @@ html:root[data-nbg=mix] .pri{color:#ff5e00}html:root[data-nbg=mix] .chips button
 :root[data-nbg] .bar{border-top-color:#0a0a0a}
 :root[data-nbg] .status{background:#fff;border:1px solid #0a0a0a}
 :root[data-nbg] .card .ed{color:#0a0a0a;font-weight:600}
+html:root[data-nbg=bp]{color-scheme:dark;--bg:#0b0b0d;--nb:#f7a8c4;--ink:#f4f4f6;--mute:#b9b4bb;--pan:#17161a;--line:#f7a8c43d;--ac:#f7a8c4}
+html:root[data-nbg=bp] .top{border-bottom-color:#f7a8c4}
+html:root[data-nbg=bp] .tools{background:#17161a}
+html:root[data-nbg=bp] .pages,html:root[data-nbg=bp] .wrap{background:#000}
+html:root[data-nbg=bp] .pri,html:root[data-nbg=bp] .pages .pg[aria-selected=true],html:root[data-nbg=bp] .seg button[aria-checked=true],html:root[data-nbg=bp] .chips button[aria-pressed=true],html:root[data-nbg=bp] .tabs button[aria-selected=true]{background:#f7a8c4;color:#0b0b0d;border-color:#f7a8c4}
+html:root[data-nbg=bp] .tg input:checked{background:#f7a8c4}
+html:root[data-nbg=bp] .bar{border-top-color:#f7a8c4}
+html:root[data-nbg=bp] .status{background:#17161a;border-color:#f7a8c4}
+html:root[data-nbg=bp] .card .ed{color:#f7a8c4}
 .top select{background:#ffffff1a;border-color:#fff6;color:inherit;font-size:15px}.top select option{color:#0b1020;background:#fff}
 .scheme{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
 </style>
-<header class="top"><h1>AV line diagram</h1><input id="title" aria-label="Project name" value="" placeholder="Project name"><label class="scheme">Colour scheme<select id="scheme" aria-label="Colour scheme"><option value="">Default</option><option value="orange">Neon orange</option><option value="green">Neon green</option><option value="pink">Neon pink</option><option value="mix">Neon mix (all three)</option></select></label><small>Drag from one port to another to run a cable. Press and hold a device, line or zone, then drag to move it. Drag empty space to pan. Add a room for each space in the project.</small></header>
+<header class="top"><h1>AV line diagram</h1><input id="title" aria-label="Project name" value="" placeholder="Project name"><label class="scheme">Colour scheme<select id="scheme" aria-label="Colour scheme"><option value="">Default</option><option value="orange">Neon orange</option><option value="green">Neon green</option><option value="pink">Neon pink</option><option value="mix">Neon mix (all three)</option><option value="bp">Black &amp; Pink</option></select></label><small>Drag from one port to another to run a cable. Press and hold a device, line or zone, then drag to move it. Drag empty space to pan. Add a room for each space in the project.</small></header>
 <nav class="tools"><button id="bAdd">+ Device</button><button id="bZone">+ Zone</button><button id="bSize">Page size</button><button class="pri" id="bAi">Assistant</button><button id="bUndo">Undo</button><button id="bExp">Export</button><button id="bOpen">Open project</button><input type="file" id="fOpen" accept=".json,application/json" hidden><button id="bSample">Sample room</button><button id="bClear">Clear</button><div class="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button></div></nav>
 <div class="pages" id="pages" role="tablist" aria-label="Rooms"></div>
 
