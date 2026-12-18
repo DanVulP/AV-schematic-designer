@@ -149,6 +149,7 @@ html:root[data-nbg=bp] .card .ed{color:#f7a8c4}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--pan)}
 .seg button{border:0;border-radius:0;min-height:44px}.seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-checked=true]{background:var(--co);color:#fff}
+.ailog{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}.ailog summary{cursor:pointer;font-weight:600;font-size:14px;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ailog summary .note{font-weight:400;margin:0}.ailog td small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 .aiOff{font-size:14px;color:var(--mute);background:var(--pan);border-radius:8px;padding:10px 12px}
 </style>
 <section class="band ai" id="ai"><div class="aihead"><h2>Assistant</h2><label class="tg"><input type="checkbox" id="aiOn" checked><span>Use the assistant</span></label></div>
@@ -169,6 +170,10 @@ html:root[data-nbg=bp] .card .ed{color:#f7a8c4}
 <div id="aiBusy" hidden><div class="think" id="aiMsg">Thinking. This can take up to a minute.</div><button id="aiStop">Stop</button></div>
 <div id="aiOut" aria-live="polite"></div>
 </div>
+<details class="ailog" id="aiLog" hidden><summary>Usage log <span class="note" id="logSum"></span></summary>
+<p class="note">Every time the assistant asks Claude, it is noted here: when, who, what was asked, the design style and how it went. Claude runs on the Claude account of the person using the page.</p>
+<div class="row"><button id="logCsv">Download log (CSV)</button><button id="logClr">Clear log</button></div>
+<div style="overflow-x:auto"><table class="stack"><thead><tr><th>When</th><th>Who</th><th>Asked for</th><th>Style</th><th>Result</th><th>Took</th></tr></thead><tbody id="logTb"></tbody></table></div></details>
 </section>
 
 <section class="band lib" id="lib">
@@ -713,7 +718,7 @@ const pageSvg=i=>{const ks=sel,kp=pend;sel=null;pend=null;try{return withPage(i,
 function renderPng(svg){return new Promise(res=>{const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg||svgStr()),im=new Image();
  im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=im.naturalWidth||im.width||2800;cv.height=im.naturalHeight||im.height||1800;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0);cv.toBlob(b=>res({blob:b,url:cv.toDataURL('image/png')}),'image/png')}catch(e){res({blob:null,url})}};im.onerror=()=>res({blob:null,url});im.src=url})}
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){const f=$('fb');f.value=t;f.style.display='block';f.select();toast('Copy is blocked here. Select the text below and copy it.')}}
-const MIME={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf',png:'image/png',svg:'image/svg+xml',json:'application/json'};
+const MIME={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf',png:'image/png',csv:'text/csv',svg:'image/svg+xml',json:'application/json'};
 function blobDl(filename,data){const b=data instanceof Blob?data:new Blob([data],{type:MIME[filename.split('.').pop()]||'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');
  a.href=u;a.download=filename;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Downloaded '+filename)}
 async function dlSave(filename,data){if(!dl){try{blobDl(filename,data)}catch(e){toast('Download unavailable here')}return}
@@ -924,10 +929,41 @@ $('ai').querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]'
 $('ai').querySelector('.ideas').onclick=e=>{const b=e.target.closest('[data-idea]');if(b){$('aiText').value=b.dataset.idea;$('aiText').focus()}};
 $('bAi').onclick=()=>$('ai').scrollIntoView({behavior:'smooth'});
 
+// usage log
+const LKEY='avlg-ailog',STN={usual:'As usual',neat:'Full Neat',lw:'Full Lightware'},KIND={desc:'Describe a room',plan:'Read a floor plan',room:'Draw a room from a plan'};
+let LOG=[],DBL=null,usr=null,me='',names={},logSynced=false;
+function loadLog(){try{LOG=(JSON.parse(localStorage.getItem(LKEY))||[]).filter(e=>e&&e.id&&e.t)}catch(e){LOG=[]}}
+function saveLog(){try{localStorage.setItem(LKEY,JSON.stringify(LOG.slice(0,500)))}catch(e){}}
+const logAll=()=>{const m=new Map();(DBL||[]).concat(LOG).forEach(e=>{if(!m.has(e.id))m.set(e.id,e)});return[...m.values()].sort((a,b)=>b.t-a.t)};
+const logDoc=e=>({t:e.t,kind:e.kind,style:e.style,ask:e.ask,who:e.who,res:e.res,info:e.info,ms:e.ms});
+function logStart(kind,text){return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),kind,style:prefs.style,ask:cut(String(text||'').replace(/\s+/g,' ').trim(),160),who:me,res:'',info:'',ms:0}}
+async function logEnd(e,res,info){e.res=res;e.info=String(info||'').slice(0,80);e.ms=Date.now()-e.t;if(!e.who)e.who=me;LOG.unshift(e);LOG=LOG.slice(0,500);saveLog();logUI();
+ if(db){try{await db.collection('ai_log').doc(e.id).set(logDoc(e))}catch(x){}}}
+const logFail=(lg,e)=>{const c=e&&e.code;logEnd(lg,c==='cancelled'?'Stopped':'Failed',c==='cancelled'?'':(AIERR[c]?c.replace(/_/g,' '):'error'))};
+async function logSync(){if(!db||logSynced||!DBL)return;logSynced=true;const have=new Set(DBL.map(e=>e.id));
+ for(const e of LOG.filter(e=>!have.has(e.id)&&(!e.who||e.who===me)).slice(0,50)){try{await db.collection('ai_log').doc(e.id).set(logDoc(e))}catch(x){}}}
+const when=t=>{try{return new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}catch(e){return new Date(t).toISOString()}};
+const took=ms=>!ms?'':ms<1000?'under 1 s':ms<60000?Math.round(ms/1000)+' s':Math.floor(ms/60000)+' min '+Math.round(ms%60000/1000)+' s';
+const who=id=>id&&id===me?'You':id?(names[id]||'Someone else'):'Unknown';
+async function logUI(){const tb=$('logTb');if(!tb)return;let L=logAll();
+ const ids=[...new Set(L.map(e=>e.who).filter(i=>i&&i!==me&&!(i in names)))];
+ if(usr&&ids.length){try{const ps=await usr.profiles(ids);ids.forEach(i=>names[i]=(ps&&ps[i]&&ps[i].name)||'')}catch(x){}L=logAll()}
+ const mo=new Date();mo.setDate(1);mo.setHours(0,0,0,0);const n=L.filter(e=>e.t>=mo.getTime()).length;
+ $('logSum').textContent=L.length?`${n} this month, ${L.length} in all`:'not used yet';
+ tb.innerHTML=L.length?L.slice(0,100).map(e=>`<tr><td data-l="When">${esc(when(e.t))}</td><td data-l="Who">${esc(who(e.who))}</td><td data-l="Asked for">${esc(KIND[e.kind]||e.kind||'')}${e.ask?`<small>${esc(e.ask)}</small>`:''}</td><td data-l="Style">${esc(STN[e.style]||e.style||'')}</td><td data-l="Result">${esc(e.res||'')}${e.info?`<small>${esc(e.info)}</small>`:''}</td><td data-l="Took">${esc(took(e.ms))}</td></tr>`).join('')+(L.length>100?`<tr><td colspan="6" class="note">Showing the latest 100. Download the log for all ${L.length}.</td></tr>`:'')
+  :'<tr><td colspan="6" class="note">The assistant has not been used yet.</td></tr>'}
+$('logCsv').onclick=()=>{const L=logAll();if(!L.length){toast('The log is empty');return}
+ const rows=[['When','Who','Asked for','Request','Style','Result','Details','Seconds'],...L.map(e=>[new Date(e.t).toISOString(),who(e.who),KIND[e.kind]||e.kind||'',e.ask||'',STN[e.style]||e.style||'',e.res||'',e.info||'',e.ms?Math.round(e.ms/1000):''])];
+ dlSave('assistant-usage-log.csv',rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'))};
+$('logClr').onclick=async()=>{const b=$('logClr');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to clear';setTimeout(()=>{delete b.dataset.sure;b.textContent='Clear log'},4000);return}
+ delete b.dataset.sure;b.textContent='Clear log';const L=DBL||[];LOG=[];saveLog();let bad=0;
+ if(db)for(const e of L){try{await db.collection('ai_log').doc(e.id).delete()}catch(x){bad++}}
+ if(!bad)DBL=DBL&&[];logUI();toast(bad?'Cleared in this browser. Some shared entries could not be removed.':'Log cleared')};
+
 async function generate(request,picks){
- if(!smp||!prefs.ai)return;aiCtl=new AbortController();aiState(true,'Designing the room. This can take up to a minute.');$('aiOut').innerHTML='';
+ if(!smp||!prefs.ai)return;aiCtl=new AbortController();aiState(true,'Designing the room. This can take up to a minute.');$('aiOut').innerHTML='';const lg=logStart(picks?'room':'desc',request);
  const prompt=`You design AV signal line diagrams for an AV integrator. Use ONLY products from the catalogue below, referenced by their id, and use port names exactly as written in the catalogue.\n\n${STYLE[prefs.style].text}\n\n${RULES}\n\nRequest:\n"""${request.slice(0,4000)}"""\n${picks?`\nThe person chose these products for this room. Use them, and add only the displays, switches and extenders needed to connect them:\n${picks}\n`:''}\nReply with only JSON in this shape:\n{"title":"short room name","devices":[{"key":"d1","product":"ne-barpro","tag":"CODEC-01"}],"cables":[{"from":{"device":"d1","port":"HDMI Out 1"},"to":{"device":"d2","port":"HDMI In 1"}}],"notes":["one short line for each assumption, or anything to check on site"]}\nUse at most 20 devices and 40 cables. Tags are short, upper case, unique, like CODEC-01, DSP-01, NSW-01.\n\nCatalogue (id | product | tag prefix | ports as name [in/out, connector]):\n${catFull()}`;
- try{const plan=await smp.json(prompt,{signal:aiCtl.signal,modelTier:'default',cache:false});showProposal(checkPlan(plan))}catch(e){aiFail(e)}finally{aiState(false)}}
+ try{const plan=await smp.json(prompt,{signal:aiCtl.signal,modelTier:'default',cache:false});const p=checkPlan(plan);showProposal(p);logEnd(lg,'Done',`${p.devs.length} device${p.devs.length===1?'':'s'}, ${p.cables.length} cable${p.cables.length===1?'':'s'}`)}catch(e){logFail(lg,e);aiFail(e)}finally{aiState(false)}}
 $('aiGo').onclick=()=>{const t=$('aiText').value.trim();if(!t){toast('Describe the room first');$('aiText').focus();return}generate(t)};
 
 function checkPlan(plan){const out={title:'',devs:[],cables:[],warn:[],notes:[]};if(!plan||typeof plan!=='object'){out.warn.push('The answer had no devices.');return out}
@@ -968,9 +1004,9 @@ function applyPlan(replace){const p=proposal;if(!p)return;push();
 $('fpFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let lim=null;try{lim=await smp.limits()}catch(x){}
  if(lim&&lim.images&&f.size>lim.images.maxInputBytes){toast('That image is too large. Use one under '+Math.round(lim.images.maxInputBytes/1048576)+' MB.');return}
  fpBlob=f;const u=URL.createObjectURL(f);$('fpPrev').src=u;$('fpPrev').hidden=false;$('fpGo').disabled=!smp;rooms=null;$('aiOut').innerHTML=''};
-$('fpGo').onclick=async()=>{if(!smp||!fpBlob||!prefs.ai)return;aiCtl=new AbortController();aiState(true,'Reading the floor plan. This can take a minute or two.');$('aiOut').innerHTML='';
+$('fpGo').onclick=async()=>{if(!smp||!fpBlob||!prefs.ai)return;aiCtl=new AbortController();aiState(true,'Reading the floor plan. This can take a minute or two.');$('aiOut').innerHTML='';const lg=logStart('plan',fpBlob.name||'Floor plan image');
  const prompt=`The image is an architectural floor plan. Find every meeting space on it: meeting rooms, conference rooms, boardrooms, huddle rooms, focus rooms with a screen, training rooms and town-hall spaces. Ignore toilets, corridors, stores, pantries, risers and open desks unless they are labelled for meetings.\nFor each space, read its label, estimate seats from the label, the furniture drawn or its size, and suggest AV products from the catalogue below, by id only.\n${STYLE[prefs.style].plan} Add a Generic PoE network switch where network devices are used. One conferencing platform per room.\nReply with only JSON in this shape:\n{"rooms":[{"name":"label on the plan, or where the room is","kind":"huddle|meeting|boardroom|training|other","seats":8,"confidence":"high|medium|low","evidence":"what on the plan shows this, in a few words","products":[{"product":"ne-bar2","qty":1,"why":"a few words"}]}],"notes":["anything that was hard to read"]}\nList at most 20 rooms. If the image is not a floor plan, reply {"rooms":[],"notes":["why"]}.\n\nCatalogue (id | product):\n${catShort()}`;
- try{const r=await smp.json(prompt,{signal:aiCtl.signal,images:[fpBlob],modelTier:'default',cache:false});showRooms(r)}catch(e){aiFail(e)}finally{aiState(false)}};
+ try{const r=await smp.json(prompt,{signal:aiCtl.signal,images:[fpBlob],modelTier:'default',cache:false});showRooms(r);const k=rooms?rooms.length:0;logEnd(lg,'Done',k+' meeting space'+(k===1?'':'s')+' found')}catch(e){logFail(lg,e);aiFail(e)}finally{aiState(false)}};
 function showRooms(r){const list=(r&&Array.isArray(r.rooms)?r.rooms:[]).slice(0,20).map((x,i)=>({i,name:String(x&&x.name||'Room '+(i+1)).slice(0,60),kind:String(x&&x.kind||'').slice(0,20),seats:parseInt(x&&x.seats)||0,conf:String(x&&x.confidence||'').slice(0,10),ev:String(x&&x.evidence||'').slice(0,160),
   products:(Array.isArray(x&&x.products)?x.products:[]).slice(0,12).filter(p=>p&&lib(String(p.product))).map(p=>({id:String(p.product),qty:Math.max(1,Math.min(9,parseInt(p.qty)||1)),why:String(p.why||'').slice(0,120)}))}));
  rooms=list;const notes=(r&&Array.isArray(r.notes)?r.notes:[]).slice(0,6).map(n=>String(n).slice(0,200));const o=$('aiOut');
@@ -987,7 +1023,7 @@ $('aiOut').addEventListener('click',e=>{const card=e.target.closest('[data-room]
   const {first}=placeDevs(devs,()=>0);all();wrap.scrollIntoView({behavior:'smooth',block:'start'});if(first)setTimeout(()=>showDev(first),350);toast(`Placed ${devs.length} devices for ${x.name}. Tap ports to wire them.`)}});
 
 // start
-loadLocal();
+loadLocal();loadLog();
 PR=null;try{PR=normProject(JSON.parse(localStorage.getItem(KEY)))}catch(e){PR=null}
 if(!PR)try{const o=JSON.parse(localStorage.getItem(OLDKEY));if(o&&Array.isArray(o.devices))PR=normProject({title:o.title,pages:[{...o,name:'Room 1'}]})}catch(e){PR=null}
 if(!PR){PR={title:'Level 3 fit-out',pages:[newPage('Boardroom 3.02')],cur:0};S=PR.pages[0];sample()}
@@ -1003,12 +1039,15 @@ if(!window.claude||typeof claude.use!=='function')aiOff('The assistant works whe
 (async()=>{
  if(!window.claude||typeof claude.use!=='function')return;
  claude.use('downloads').then(d=>{if(d)dl=d}).catch(()=>{});
+ $('aiLog').hidden=false;logUI();
+ claude.use('user').then(async u=>{usr=u;if(u){try{me=(await u.id())||''}catch(e){}}logUI();logSync()}).catch(()=>{});
  claude.use('sample').then(async x=>{if(!x){aiOff('The assistant works when this page is opened from its claude.ai link.');return}smp=x;$('aiOff').hidden=true;aiState(false);
   let lim=null;try{lim=await x.limits()}catch(e){}if(!lim||!lim.images){$('fpDrop').querySelector('b').textContent='Floor plans cannot be sent from this view';$('fpFile').disabled=true}else $('fpFile').accept=lim.images.mediaTypes.join(',')}).catch(()=>aiOff('The assistant is not available here.'));
  let d=null;try{d=await claude.use('db')}catch(e){}
  if(!d)return;db=d;
  const t=setTimeout(()=>{if(mode!=='shared')toast('The shared library is slow to answer. Your products are saved in this browser for now.')},10000);
  db.collection('products').onSnapshot(s=>{clearTimeout(t);DBP=s.docs.map(x=>clean(x.id,x.data())).filter(Boolean);DBP.forEach(p=>{if(!LOC.some(x=>x.id===p.id))LOC.push(p)});saveLocal();setMode('shared');libUI();draw();table();syncUp()},()=>{clearTimeout(t);toast('Could not reach the shared library. Saving in this browser.')});
+ db.collection('ai_log').onSnapshot(s=>{DBL=s.docs.map(x=>({id:x.id,...x.data()})).filter(e=>e&&e.t);logUI();if(me)logSync()},()=>{});
 })();
 }
 </script>
