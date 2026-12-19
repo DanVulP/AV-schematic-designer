@@ -1,1 +1,136 @@
-{"products":[]}
+{
+ "products": [
+  {
+   "id": "pmxiry9ozxv06",
+   "brand": "Generic",
+   "model": "Display (copy)",
+   "cat": "DISP",
+   "ports": [
+    {
+     "n": "HDMI In 1",
+     "t": "hdmi",
+     "s": "L"
+    },
+    {
+     "n": "HDMI In 2",
+     "t": "hdmi",
+     "s": "L"
+    }
+   ]
+  },
+  {
+   "id": "pmxmn0zb8baun",
+   "brand": "Generic",
+   "model": "PoE network switch",
+   "cat": "NSW",
+   "ports": [
+    {
+     "n": "LAN 1",
+     "t": "lan",
+     "s": "L"
+    },
+    {
+     "n": "LAN 2",
+     "t": "lan",
+     "s": "L"
+    },
+    {
+     "n": "LAN 3",
+     "t": "lan",
+     "s": "L"
+    },
+    {
+     "n": "LAN 4",
+     "t": "lan",
+     "s": "L"
+    },
+    {
+     "n": "LAN 5",
+     "t": "lan",
+     "s": "R"
+    },
+    {
+     "n": "LAN 6",
+     "t": "lan",
+     "s": "R"
+    },
+    {
+     "n": "LAN 7",
+     "t": "lan",
+     "s": "R"
+    },
+    {
+     "n": "LAN 8",
+     "t": "lan",
+     "s": "R"
+    },
+    {
+     "n": "LAN 9",
+     "t": "lan",
+     "s": "R"
+    },
+    {
+     "n": "LAN 10",
+     "t": "lan",
+     "s": "R"
+    },
+    {
+     "n": "LAN 11",
+     "t": "lan",
+     "s": "R"
+    }
+   ]
+  },
+  {
+   "id": "pmxmn8b52dc5u",
+   "brand": "Generic",
+   "model": "USB HUB",
+   "cat": "USBH",
+   "ports": [
+    {
+     "n": "USB-A Upstream",
+     "t": "usba",
+     "s": "L"
+    },
+    {
+     "n": "USB-A 1",
+     "t": "usba",
+     "s": "R"
+    },
+    {
+     "n": "USB-A 2",
+     "t": "usba",
+     "s": "R"
+    },
+    {
+     "n": "USB-A 3",
+     "t": "usba",
+     "s": "R"
+    },
+    {
+     "n": "USB-A 4",
+     "t": "usba",
+     "s": "R"
+    }
+   ]
+  },
+  {
+   "id": "pmxmnny6gclw5",
+   "brand": "Barco",
+   "model": "ClickShare USB-C Ext. over CAT RX",
+   "cat": "EXT",
+   "ports": [
+    {
+     "n": "HDBT In",
+     "t": "lan",
+     "s": "L"
+    },
+    {
+     "n": "USB-C (Panel)",
+     "t": "usbc",
+     "s": "R"
+    }
+   ]
+  }
+ ]
+}
