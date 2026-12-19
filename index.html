@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<!--
-  AV Line Diagram Generator (AV Schematic Designer)
-  Copyright (c) 2026 Daniel Kong. All rights reserved.
-  Proprietary and confidential. Not open source.
-  Copying, modifying, redistributing, re-hosting, commercial use, or use to
-  train AI models is prohibited without written permission.
-  Full terms: https://github.com/DanVulP/AV-schematic-designer/blob/main/LICENSE
--->
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+AV Line Diagram Generator (AV Schematic Designer)
+Copyright (c) 2026 Daniel Kong. All rights reserved.
+Proprietary and confidential. Not open source.
+Copying, modifying, redistributing, re-hosting, commercial use, or use to
+train AI models is prohibited without written permission.
+Full terms: https://github.com/DanVulP/AV-schematic-designer/blob/main/LICENSE
+-->
 <meta name="author" content="Daniel Kong">
-<meta name="copyright" content="Copyright (c) 2026 Daniel Kong. All rights reserved.">
+<meta name="copyright" content="© 2026 Daniel Kong. All rights reserved.">
 <meta name="robots" content="noai, noimageai">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AV Line Diagram Generator</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"%3E%3Crect width="64" height="64" rx="14" fill="%231240e0"/%3E%3Cg transform="translate%285 5%29 scale%28.84%29"%3E%3Crect x="7" y="7" width="50" height="50" rx="5" fill="none" stroke="%23fff" stroke-width="4.5"/%3E%3Cpath d="M7 12a5 5 0 0 1 5-5h40a5 5 0 0 1 5 5v9H7z" fill="%23fff"/%3E%3Ccircle cx="48" cy="14" r="3.6" fill="%23ff7aa8"/%3E%3Ctext x="32" y="48" text-anchor="middle" font-family="Space Grotesk,Inter,sans-serif" font-weight="700" font-size="22" fill="%23fff"%3EAV%3C/text%3E%3C/g%3E%3C/svg%3E">
-<meta name="claude:search" content="A tool for drawing AV signal line diagrams. Pick devices from a library of Barco ClickShare, Lumens, MuxLab, Neat, Insta360 and Lightware products, or add your own models with their ports to a saved product library. An optional assistant, with a choice of a mixed-brand, full Neat or full Lightware design style, drafts a diagram from a typed room description, or reads an uploaded floor plan to find meeting rooms and suggest products. Drag from one port to another to run an HDMI, USB-C, USB A-C, USB B-A, LAN or audio cable. It numbers a cable schedule, totals a bill of materials and exports the drawing as PNG or SVG. Similar to a signal-flow or wiring schematic in an AV design package.">
+<meta name="claude:search" content="A tool for drawing AV signal line diagrams. Pick devices from a library of Barco ClickShare, Lumens, MuxLab, Neat, Insta360 and Lightware products, or add your own models with their ports to a saved product library. An optional assistant, with a choice of a mixed-brand, full Neat or full Lightware design style, drafts a diagram from a typed room description, or reads an uploaded floor plan to find meeting rooms and suggest products. Drag from one port to another to run an HDMI, USB-C, USB A-C, USB B-A, LAN or audio cable. It numbers a cable schedule, totals a bill of materials and exports the drawing as PNG or SVG. Similar to a signal-flow or wiring schematic in an AV design package. Includes an editable title block with revisions, keyboard shortcuts and cable lengths on the drawing.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -39,6 +39,12 @@ input,select{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid
 
 <style>
 .top{background:var(--co);color:#fff;padding:16px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.legal{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:center;text-align:center;padding:14px max(4vw,14px);font-size:13px;color:var(--mute);border-top:1px solid var(--line);background:var(--pan)}.legal button{min-height:0;border:0;background:none;padding:0;color:var(--co);text-decoration:underline;font-size:13px}
+#dAbout p{margin:0 0 12px;font-size:15px}
+.pvb{background:#ffe8a3;color:#3d2c00;padding:8px max(4vw,14px);font-size:14px;font-weight:500}
+.tbg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
+.revs{width:100%;border-collapse:collapse;margin:4px 0 8px}.revs td{padding:3px 4px 3px 0;vertical-align:top}.revs th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:0 4px 2px 0}.revs input{width:100%;text-align:left}
+.kb{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px;margin:8px 0 4px}.kb kbd{font:600 13px/1 Inter,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:4px 6px;background:var(--bg);white-space:nowrap}
 .top h1{font-size:clamp(22px,4vw,32px)}
 .top input{background:#ffffff1a;border-color:#fff6;color:#fff;flex:1 1 220px;max-width:420px}
 .top small{opacity:.85;font-size:13px;flex-basis:100%}
@@ -82,7 +88,7 @@ html:root[data-nbg=bp] .card .ed{color:#f7a8c4}
 .scheme{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
 </style>
 <header class="top"><div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="7" width="50" height="50" rx="5" style="fill:none;stroke:var(--lm)" stroke-width="4.5"/><path d="M7 12a5 5 0 0 1 5-5h40a5 5 0 0 1 5 5v9H7z" style="fill:var(--lm)"/><circle cx="48" cy="14" r="3.6" style="fill:var(--la)"/><text x="32" y="48" text-anchor="middle" font-family="Space Grotesk,Inter,sans-serif" font-weight="700" font-size="22" style="fill:var(--lm)">AV</text></svg><h1>AV line diagram</h1></div><input id="title" aria-label="Project name" value="" placeholder="Project name"><label class="scheme">Colour scheme<select id="scheme" aria-label="Colour scheme"><option value="">Default</option><option value="orange">Neon orange</option><option value="green">Neon green</option><option value="pink">Neon pink</option><option value="mix">Neon mix (all three)</option><option value="bp">Black &amp; Pink</option></select></label><small>Drag from one port to another to run a cable. Press and hold a device, line or zone, then drag to move it. Drag empty space to pan. Add a room for each space in the project.</small></header>
-<nav class="tools"><button id="bAdd">+ Device</button><button id="bZone">+ Zone</button><button id="bSize">Page size</button><button class="pri" id="bAi">Assistant</button><button id="bUndo">Undo</button><button id="bExp">Export</button><button id="bOpen">Open project</button><input type="file" id="fOpen" accept=".json,application/json" hidden><button id="bSample">Sample room</button><button id="bClear">Clear</button><div class="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button></div></nav>
+<nav class="tools"><button id="bAdd">+ Device</button><button id="bZone">+ Zone</button><button id="bSize">Page size</button><button class="pri" id="bAi">Assistant</button><button id="bUndo" title="Ctrl+Z">Undo</button><button id="bRedo" title="Ctrl+Y or Ctrl+Shift+Z">Redo</button><button id="bTb">Title block</button><button id="bExp">Export</button><button id="bOpen">Open project</button><input type="file" id="fOpen" accept=".json,application/json" hidden><button id="bSample">Sample room</button><button id="bClear">Clear</button><div class="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button></div></nav>
 <div class="pages" id="pages" role="tablist" aria-label="Rooms"></div>
 
 <style>
@@ -252,6 +258,26 @@ dialog label{display:grid;gap:4px;margin-bottom:10px;font-size:14px;font-weight:
 <div id="pRows"></div>
 <div class="row"><button type="button" id="pAdd">+ Add port</button></div>
 <div class="row" style="border-top:1px solid var(--line);padding-top:12px"><button class="pri" id="pSave" type="submit">Save product</button><button type="button" id="pCancel">Cancel</button><button type="button" class="del" id="pDel">Delete product</button></div></form></dialog>
+<dialog id="dTb"><form id="fTb"><h2 style="font-size:22px;margin-bottom:6px">Title block</h2><p class="note">These details print in the title block on every sheet and in every export. Leave the date blank to use today's date.</p>
+<label>Project name<input id="tbTitle" maxlength="80" placeholder="Level 3 fit-out"></label>
+<div class="tbg"><label>Client<input id="tbClient" maxlength="60" placeholder="Client name"></label><label>Project number<input id="tbJob" maxlength="24" placeholder="P-2401"></label>
+<label>Drawn by<input id="tbBy" maxlength="24" placeholder="Initials or name"></label><label>Checked by<input id="tbChk" maxlength="24" placeholder="Initials or name"></label>
+<label>Drawing number prefix<input id="tbDwg" maxlength="16" placeholder="AV"></label><label>Issue date<input id="tbDate" type="date"></label></div>
+<h2 style="font-size:17px;margin:6px 0 4px">Revisions</h2><p class="note" style="margin-bottom:4px">The newest revision shows in the title block, and the last four print in a table above it.</p>
+<table class="revs"><thead><tr><th style="width:56px">Rev</th><th style="width:150px">Date</th><th>Description</th><th style="width:80px">By</th><th style="width:44px"></th></tr></thead><tbody id="tbRevs"></tbody></table>
+<button type="button" id="tbAddRev">+ Add revision</button>
+<div class="row"><button class="pri" type="submit">Save</button><button type="button" id="tbCancel">Cancel</button></div></form></dialog>
+<dialog id="dKeys"><h2 style="font-size:22px;margin-bottom:6px">Keyboard shortcuts</h2><p class="note">On a Mac, use Cmd in place of Ctrl.</p>
+<div class="kb"><kbd>Ctrl Z</kbd><span>Undo</span><kbd>Ctrl Y · Ctrl Shift Z</kbd><span>Redo</span><kbd>Ctrl C</kbd><span>Copy the selected device</span><kbd>Ctrl V</kbd><span>Paste the copied device (works across rooms)</span><kbd>Ctrl D</kbd><span>Duplicate the selected device</span><kbd>Arrow keys</kbd><span>Nudge the selected device or zone by 5</span><kbd>Shift + arrows</kbd><span>Nudge by 20 (one grid square)</span><kbd>Delete</kbd><span>Delete the selected cable, device or zone</span><kbd>Escape</kbd><span>Clear the selection</span><kbd>T</kbd><span>Open the title block (or tap it on the drawing)</span><kbd>?</kbd><span>Show this list</span></div>
+<div class="row"><button class="pri" id="kClose">Close</button></div></dialog>
+<dialog id="dAbout"><h2 style="font-size:22px;margin-bottom:12px">About AV Line Diagram Generator</h2>
+<p><b>AV Line Diagram Generator</b> draws AV signal line diagrams for meeting rooms, with a bill of materials and cable schedule built from the drawing. Your projects and the products you add are kept in this browser and in the page's own saved library.</p>
+<p><b>Copyright.</b> © 2026 Daniel Kong. All rights reserved. This tool, its code, its design, its product catalogue and its sample designs may not be copied, extracted, redistributed, modified, resold, re-hosted, rebranded or republished, or used to train AI models, without the written permission of the copyright holder. Diagrams you draw and export with it are yours to use.</p>
+<p><b>Acceptable use.</b> This tool is provided for the legitimate design and documentation of AV systems. It is not intended to be misused for any purpose, including copying or passing off the tool or its catalogue as your own, impersonating other products, people or organisations, producing misleading or falsified drawings or records, or any unlawful activity. You are responsible for how you use it and for the drawings you issue.</p>
+<p><b>No warranty.</b> The tool is provided as is, without warranty of any kind. Check port names, connections, cable types and lengths against the manufacturers' documents and the site before relying on a drawing. The author is not liable for any loss or damage from its use.</p>
+<p><b>Trademarks.</b> Barco, ClickShare, Lumens, MuxLab, Neat, Insta360, Sennheiser and Lightware are trademarks of their respective owners and are used only to identify products. This is an independent tool and is not made, endorsed or supported by any of them.</p>
+<p class="note">Full terms: <a href="https://github.com/DanVulP/AV-schematic-designer/blob/main/LICENSE">LICENSE</a> · How to report misuse: <a href="https://github.com/DanVulP/AV-schematic-designer/blob/main/NOTICE.md">NOTICE</a></p>
+<div class="row"><button class="pri" id="abClose">Close</button></div></dialog>
 <dialog id="dRoom"><form id="fRoom"><h2 style="font-size:22px;margin-bottom:12px">Room</h2>
 <label>Room name<input id="rName" maxlength="40" required placeholder="Boardroom 3.02"></label>
 <div class="row"><button class="pri" type="submit">Save</button><button type="button" id="rDup">Duplicate room</button><button type="button" class="del" id="rDel">Delete room</button><button type="button" id="rCancel">Cancel</button></div></form></dialog>
@@ -422,10 +448,11 @@ function portXY(d,pi){const l=lib(d.lib),p=l.ports[pi],z=zf(d);let k=0;for(let i
 const used=(u,p)=>S.cables.some(c=>(c.a[0]===u&&c.a[1]===p)||(c.b[0]===u&&c.b[1]===p));
 const cabType=(t1,t2)=>PAIR[[t1,t2].sort().join('|')];
 function save(){try{localStorage.setItem(KEY,snap())}catch(e){}}
-function push(){hist.push(snap());if(hist.length>60)hist.shift()}
+let fut=[];
+function push(){hist.push(snap());if(hist.length>60)hist.shift();fut=[]}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3000)}
 function addDev(id,x,y){dims();const l=lib(id),n=S.devices.filter(d=>okD(d)&&lib(d.lib).cat===l.cat).length+1;const d={u:'d'+(++S.k),lib:id,tag:l.cat+'-'+pad(n),x,y},zs=S.devices.map(zf);if(zs.length>1&&zs.every(v=>v===zs[0])&&zs[0]!==1){d.z=zs[0];d.x=Math.min(d.x,SW-10-DW(d))}S.devices.push(d);return d}
-function findSpot(id,px,py,skip,zz){const k=zz||1,h=H(lib(id))*k,w=W*k,Z=[{x:24,y:SH-82,w:760,h:64},{x:SW-400,y:SH-110,w:376,h:92}].concat(S.devices.filter(d=>okD(d)&&d.u!==skip).map(d=>({x:d.x-36,y:d.y-24,w:DW(d)+72,h:DH(d)+48})));
+function findSpot(id,px,py,skip,zz){const k=zz||1,h=H(lib(id))*k,w=W*k,Z=[{x:24,y:SH-82,w:430,h:64},...(g=>[{x:g.x,y:g.y,w:g.w,h:g.h},{x:g.rx,y:g.ry,w:g.rw,h:g.rh}])(tbGeo())].concat(S.devices.filter(d=>okD(d)&&d.u!==skip).map(d=>({x:d.x-36,y:d.y-24,w:DW(d)+72,h:DH(d)+48})));
  let best=null,bd=1e12;for(let x=20;x<=SW-w-20;x+=20)for(let y=20;y<=SH-20-h;y+=20){if(Z.some(z=>x<z.x+z.w&&x+w>z.x&&y<z.y+z.h&&y+h>z.y))continue;const dd=(x-px)**2+(y-py)**2;if(dd<bd){bd=dd;best={x,y}}}
  return best}
 function showDev(d){const sc=sheet.clientWidth/SW,h=DH(d);wrap.scrollTo({left:Math.max(0,(d.x+DW(d)/2)*sc-wrap.clientWidth/2+12),top:Math.max(0,(d.y+h/2)*sc-wrap.clientHeight/2+12),behavior:'smooth'})}
@@ -452,16 +479,33 @@ function route(c,i){
   else{x1=s1;x2=s2;y1=(A.y+B.y)/2+off+o}R=[x1,y1,x2]}
  let d=`M${A.x} ${A.y}`;R.forEach((v,j)=>{d+=(j%2?'V':'H')+v});d+=`V${B.y}H${B.x}`;const m=1+2*Math.floor((R.length-1)/4);
  return{d,lx:(R[m-1]+R[m+1])/2,ly:R[m],R,A,B}}
+// snap a dragged segment to its neighbours or the port heights, so the run goes straight; dragging further pulls it free again
+function snapSeg(c,k,v,A,B){const r=c.r,T=Math.max(6,10/scl()),L=r.length,ts=[];
+ if(k%2){ts.push(A.y,B.y);if(k-2>=1)ts.push(r[k-2]);if(k+2<=L-2)ts.push(r[k+2])}else{if(k-2>=0)ts.push(r[k-2]);if(k+2<=L-1)ts.push(r[k+2])}
+ let best=v,bd=T;ts.forEach(t=>{const d=Math.abs(t-v);if(d<bd){bd=d;best=t}});if(G)G.snapped=best!==v;return best}
+// drop bends that no longer bend (zero-length runs), keeping at least one corner pair
+function simplify(c,A,B){if(!Array.isArray(c.r))return;let xs=c.r.filter((v,j)=>!(j%2)),ys=[A.y,...c.r.filter((v,j)=>j%2),B.y],ch=true;const eq=(a,b)=>Math.abs(a-b)<.5;
+ while(ch&&xs.length>2){ch=false;
+  for(let i=0;i<xs.length&&xs.length>2;i++){if(eq(ys[i],ys[i+1])){if(i+1<ys.length-1)ys.splice(i+1,1);else ys.splice(i,1);xs.splice(i,1);ch=true;break}}
+  if(ch)continue;
+  for(let i=1;i<xs.length&&xs.length>2;i++){if(eq(xs[i-1],xs[i])){xs.splice(i,1);ys.splice(i,1);ch=true;break}}}
+ const R=[];xs.forEach((x,i)=>{R.push(x);if(i<xs.length-1)R.push(ys[i+1])});c.r=R}
+// cables whose first or last run sits level with the port stay level when that device moves
+function links(d){const out=[];S.cables.filter(okC).forEach(c=>{if(!Array.isArray(c.r)||c.r.length<3)return;
+ if(c.a[0]===d.u){const A=portXY(d,c.a[1]);if(Math.abs(c.r[1]-A.y)<.5)out.push({c,i:1,e:c.a})}
+ if(c.b[0]===d.u){const B=portXY(d,c.b[1]),i=c.r.length-2;if(Math.abs(c.r[i]-B.y)<.5)out.push({c,i,e:c.b})}});return out}
+const relink=ls=>ls.forEach(l=>{const d=dev(l.e[0]);if(d)l.c.r[l.i]=portXY(d,l.e[1]).y});
 function segs(r){const R=r.R,L=R.length;return R.map((v,j)=>j%2?{j,y:v,a:R[j-1],b:R[j+1]}:{j,x:v,a:j?R[j-1]:r.A.y,b:j<L-1?R[j+1]:r.B.y})}
 function bends(c,r){const k=Math.min(2.6,Math.max(1,.9/scl())),R=6*k,HR=14*k,pts=[];
  segs(r).forEach(s=>{if(s.x!=null)pts.push([s.j,s.x,(s.a+s.b)/2,'ew']);else if(Math.abs(s.a-s.b)>=1){const lo=Math.min(s.a,s.b),hi=Math.max(s.a,s.b);let hx=(lo+hi)/2;if(hi-lo>110)hx=Math.min(hi-12,hx+48);pts.push([s.j,hx,s.y,'ns'])}});
  return pts.map(([key,x,y,cur])=>`<g class="bend" data-c="${c.id}" data-k="${key}" style="cursor:${cur}-resize" role="button" aria-label="Move this part of ${c.id}"><circle cx="${x}" cy="${y}" r="${HR}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${R}" fill="#fff" stroke="#e0115f" stroke-width="${2*k}"/></g>`).join('')}
 
 const BG=()=>`<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eef1f8" stroke-width="1"/></pattern></defs><rect width="${SW}" height="${SH}" fill="#fff"/><rect width="${SW}" height="${SH}" fill="url(#g)"/><rect x="8" y="8" width="${SW-16}" height="${SH-16}" fill="none" stroke="#0b1020" stroke-width="1.5"/>`;
+const lenW=c=>Math.ceil(tw(c.len+' m',9.5,1)+14);
 function cablesSVG(){const out=[],skip=G&&G.mode==='wire'&&G.c;
- S.cables.filter(okC).forEach((c,i)=>{if(c===skip)return;const r=route(c,i),st=CAB[c.type]||CAB.LAN,on=sel&&sel.c===c.id,lab=c.type.replace(/^USB (?=[AB]-)/,'');
+ S.cables.filter(okC).forEach((c,i)=>{if(c===skip)return;const r=route(c,i),st=CAB[c.type]||CAB.LAN,on=sel&&sel.c===c.id,lab=c.type.replace(/^USB (?=[AB]-)/,''),lw=lenW(c);
   out.push(`<g><path d="${r.d}" fill="none" stroke="${st.c}" stroke-width="${on?4:2.4}" stroke-dasharray="${st.d}" stroke-linejoin="round" stroke-linecap="round"/><path class="hit" data-c="${c.id}" d="${r.d}" fill="none" stroke="transparent" stroke-width="20"/>
-  <g pointer-events="none"><rect x="${r.lx-32}" y="${r.ly-9}" width="64" height="18" rx="9" fill="#fff" stroke="${st.c}" stroke-width="${on?2:1}"/><text x="${r.lx}" y="${r.ly+4}" text-anchor="middle" font-family="${FONT}" font-size="10.5" font-weight="600" fill="${st.c}">${c.id} ${esc(lab)}</text></g></g>`)});
+  <g pointer-events="none"><rect x="${r.lx-32}" y="${r.ly-9}" width="64" height="18" rx="9" fill="#fff" stroke="${st.c}" stroke-width="${on?2:1}"/><text x="${r.lx}" y="${r.ly+4}" text-anchor="middle" font-family="${FONT}" font-size="10.5" font-weight="600" fill="${st.c}">${c.id} ${esc(lab)}</text>${c.len?`<rect x="${r.lx-lw/2}" y="${r.ly+10}" width="${lw}" height="14" rx="7" fill="${st.c}"/><text x="${r.lx}" y="${r.ly+20.5}" text-anchor="middle" font-family="${FONT}" font-size="9.5" font-weight="600" fill="#fff">${esc(c.len)} m</text>`:''}</g></g>`)});
  return out.join('')}
 function zonesSVG(){const zs=S.zones||[];if(!zs.length)return'';const hw=Math.max(14,18/scl());let f='',b='';
  zs.forEach(z=>{const c=ZC[z.c|0]||ZC[0],on=sel&&sel.z===z.id,lab=cut(z.label||'Zone',40),lw=Math.min(z.w-16,tw(lab,12,1)+22);
@@ -507,17 +551,36 @@ function devSVG(d){const l=lib(d.lib),h=H(l),on=sel&&sel.d===d.u,lift=G&&G.mode=
   l.ports.forEach((p,pi)=>{const y=54+k[p[2]]++*20,x=p[2]==='L'?0:W,u=used(d.u,pi),pd=pend&&pend[0]===d.u&&pend[1]===pi;
    g+=`<text x="${p[2]==='L'?12:W-12}" y="${y+4}" text-anchor="${p[2]==='L'?'start':'end'}" font-family="${FONT}" font-size="10.5" fill="#0b1020">${esc(cut(p[0],20))}</text><circle cx="${x}" cy="${y}" r="${pd?7:5}" fill="${pd?'#e0115f':u?PT[p[1]]:'#fff'}" stroke="${PT[p[1]]}" stroke-width="2"/><circle class="port" data-u="${d.u}" data-p="${pi}" cx="${x}" cy="${y}" r="12" fill="transparent"/>`});
   return g+'</g>'}
+const today=()=>{const dt=new Date();return`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`};
+function tbGeo(){const w=Math.max(376,Math.min(560,SW-24-800)),h=92,x=SW-24-w,y=SH-110,rv=(PR.revs||[]).slice(-4).reverse(),rh=rv.length?16*(rv.length+1):0,side=x-12-466;
+ return side>=260?{x,y,w,h,rv,rh,rx:466,rw:side,ry:SH-18-rh}:{x,y,w,h,rv,rh,rx:x,rw:w,ry:y-rh-6}}
+// title block drawn the same way on screen, in SVG/PNG and in the PDF
+function tbItems(){const g=tbGeo(),t=PR.tb||{},o=[],w=g.w,L=w-260,R=(x,y,w,h,f,s,sw)=>o.push({k:'r',x,y,w,h,f,s,sw}),T=(x,y,s,size,c,b,a,max)=>o.push({k:'t',x,y,s:String(s??''),size,c,b,a,max}),Ln=(x1,y1,x2,y2)=>o.push({k:'l',x1,y1,x2,y2});
+ const rev=(PR.revs||[]).length?PR.revs[PR.revs.length-1].r:'—',dwg=(t.dwg||'AV')+'-'+pad(PR.cur+1),nd=S.devices.filter(okD).length,nc=S.cables.filter(okC).length;
+ if(g.rh){const y0=g.ry-g.y,x0=g.rx-g.x,rw=g.rw;R(x0,y0,rw,g.rh,'#ffffff','#0b1020',1);R(x0+.5,y0+.5,rw-1,15.5,'#e8edfb');const cx=[8,44,124,rw-58].map(v=>x0+v);['REV','DATE','DESCRIPTION','BY'].forEach((h,i)=>T(cx[i],y0+11.5,h,8.5,'#1240e0',1));
+  g.rv.forEach((r,i)=>{const yy=y0+16*(i+1);Ln(x0,yy,x0+rw,yy);T(cx[0],yy+11.5,r.r,10,'#0b1020',1,'',32);T(cx[1],yy+11.5,r.d,10,'#0b1020',0,'',76);T(cx[2],yy+11.5,r.t,10,'#0b1020',0,'',cx[3]-cx[2]-8);T(cx[3],yy+11.5,r.by,10,'#0b1020',0,'',52)})}
+ R(0,0,w,g.h,'#ffffff','#0b1020',1.5);R(0,0,w,26,'#1240e0');T(0,18,'SIGNAL LINE DIAGRAM',12,'#ffffff',1,'band');T(w-10,18,`Sheet ${PR.cur+1} of ${PR.pages.length}`,11,'#ffffff',0,'end');
+ T(10,45,PR.title||'',14,'#0b1020',1,'',L-20);T(10,61,S.name||'',11.5,'#5b6478',0,'',L-20);Ln(0,68,L,68);
+ T(10,84,t.client?'Client: '+t.client:`${nd} devices · ${nc} cables`,11,'#0b1020',0,'',L-20);
+ Ln(L,26,L,g.h);Ln(L,48,w,48);Ln(L,70,w,70);Ln(L+130,26,L+130,g.h);
+ [['PROJECT NO.',t.job||'—'],['DRAWING NO.',dwg],['DRAWN',t.by||'—'],['CHECKED',t.chk||'—'],['DATE',t.date||today()],['REVISION',rev]].forEach(([k,v],i)=>{const x=L+8+(i%2)*130,y=26+Math.floor(i/2)*22;T(x,y+9,k,7.5,'#5b6478',1);T(x,y+19.5,v,11,'#0b1020',1,'',114)});
+ return{g,o}}
+function tbSVG(){const{g,o}=tbItems();let s=`<g class="tblk" transform="translate(${g.x},${g.y})" style="cursor:pointer">`;
+ o.forEach(i=>{if(i.k==='r')s+=`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" fill="${i.f}"${i.s?` stroke="${i.s}" stroke-width="${i.sw}"`:''}/>`;else if(i.k==='l')s+=`<line x1="${i.x1}" y1="${i.y1}" x2="${i.x2}" y2="${i.y2}" stroke="#0b1020"/>`;
+  else{const tx=i.max?fit(i.s,i.max,i.size,i.b):i.s,x=i.a==='band'?32:i.x;s+=`<text x="${x}" y="${i.y}"${i.a==='end'?' text-anchor="end"':''} font-family="${FONT}" font-size="${i.size}"${i.b?' font-weight="700"':''} fill="${i.c}">${esc(tx)}</text>`}});
+ s+=`<svg x="5" y="2" width="22" height="22" viewBox="0 0 64 64"><rect x="7" y="7" width="50" height="50" rx="5" fill="none" stroke="#fff" stroke-width="4.5"/><path d="M7 12a5 5 0 0 1 5-5h40a5 5 0 0 1 5 5v9H7z" fill="#fff"/><circle cx="48" cy="14" r="3.6" fill="#ff7aa8"/><text x="32" y="48" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="22" fill="#fff">AV</text></svg>`;
+ return s+'</g>'}
+function tbPDF(o){const{g,o:it}=tbItems();it.forEach(i=>{if(i.k==='r'){o.push(RGB(i.f,'rg'));if(i.s)o.push(RGB(i.s,'RG'),`${F(i.sw)} w`);o.push(`${F(g.x+i.x)} ${F(g.y+i.y)} ${F(i.w)} ${F(i.h)} re ${i.s?'B':'f'}`)}
+ else if(i.k==='l')o.push(RGB('#0b1020','RG'),'1 w',`${F(g.x+i.x1)} ${F(g.y+i.y1)} m ${F(g.x+i.x2)} ${F(g.y+i.y2)} l S`);
+ else{const tx=i.max?fit(i.s,i.max,i.size,i.b):i.s;txt(o,g.x+(i.a==='band'?10:i.x),g.y+i.y,tx,i.size,i.c,i.b,i.a==='end'?'end':'')}})}
 function draw(){
  dims();if(sheet.getAttribute('viewBox')!==`0 0 ${SW} ${SH}`){sheet.setAttribute('viewBox',`0 0 ${SW} ${SH}`);sheet.style.width=SW*zoom+'px';sheet.style.height=SH*zoom+'px'}
  const out=[BG(),`<g id="zl">${zonesSVG()}</g>`,`<g id="lc">${cablesSVG()}</g>`];
  const top=G&&G.mode==='dev'?G.d.u:sel&&sel.d;S.devices.filter(okD).sort((a,b)=>(a.u===top)-(b.u===top)).forEach(d=>out.push(devSVG(d)));
- let lg=`<g transform="translate(24,${SH-82})"><rect width="760" height="64" fill="#fff" stroke="#0b1020"/><text x="12" y="20" font-family="${FONT}" font-size="11" font-weight="700" fill="#0b1020">CABLE LEGEND</text>`;
- Object.entries(CAB).forEach(([n,s],i)=>{const x=12+i*106;lg+=`<line x1="${x}" y1="42" x2="${x+36}" y2="42" stroke="${s.c}" stroke-width="2.6" stroke-dasharray="${s.d}" stroke-linecap="round"/><text x="${x+42}" y="46" font-family="${FONT}" font-size="11" fill="#0b1020">${n}</text>`});
+ let lg=`<g transform="translate(24,${SH-82})"><rect width="430" height="64" fill="#fff" stroke="#0b1020"/><text x="12" y="20" font-family="${FONT}" font-size="11" font-weight="700" fill="#0b1020">CABLE LEGEND</text>`;
+ Object.entries(CAB).forEach(([n,s],i)=>{const x=12+(i%4)*104,ly=36+Math.floor(i/4)*18;lg+=`<line x1="${x}" y1="${ly}" x2="${x+36}" y2="${ly}" stroke="${s.c}" stroke-width="2.6" stroke-dasharray="${s.d}" stroke-linecap="round"/><text x="${x+42}" y="${ly+4}" font-family="${FONT}" font-size="11" fill="#0b1020">${n}</text>`});
  out.push(lg+'</g>');
- const dt=new Date(),ds=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
- out.push(`<g transform="translate(${SW-400},${SH-110})"><rect width="376" height="92" fill="#fff" stroke="#0b1020" stroke-width="1.5"/><rect width="376" height="26" fill="#1240e0"/><svg x="5" y="2" width="22" height="22" viewBox="0 0 64 64"><rect x="7" y="7" width="50" height="50" rx="5" fill="none" stroke="#fff" stroke-width="4.5"/><path d="M7 12a5 5 0 0 1 5-5h40a5 5 0 0 1 5 5v9H7z" fill="#fff"/><circle cx="48" cy="14" r="3.6" fill="#ff7aa8"/><text x="32" y="48" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="22" fill="#fff">AV</text></svg><text x="32" y="18" font-family="${FONT}" font-size="12" font-weight="700" fill="#fff">SIGNAL LINE DIAGRAM</text>
- <text x="366" y="18" text-anchor="end" font-family="${FONT}" font-size="11" fill="#fff" opacity=".9">Sheet ${PR.cur+1} of ${PR.pages.length}</text>
- <text x="10" y="45" font-family="${FONT}" font-size="14" font-weight="700" fill="#0b1020">${esc(cut(PR.title||'',44))}</text><text x="10" y="61" font-family="${FONT}" font-size="11.5" fill="#5b6478">${esc(cut(S.name||'',56))}</text><line x1="0" y1="68" x2="376" y2="68" stroke="#0b1020"/><text x="10" y="84" font-family="${FONT}" font-size="11" fill="#0b1020">Date ${ds}</text><text x="150" y="84" font-family="${FONT}" font-size="11" fill="#0b1020">${S.devices.filter(okD).length} devices · ${S.cables.filter(okC).length} cables</text><text x="366" y="84" text-anchor="end" font-family="${FONT}" font-size="11" fill="#0b1020">AV-${pad(PR.cur+1)}</text></g>`);
+ out.push(tbSVG());
  out.push(`<g id="lx" pointer-events="none">${overlaySVG()}</g><g id="dx">${selChip()}</g>`);
  sheet.innerHTML=out.join('');
 }
@@ -548,7 +611,8 @@ function bar(){
   $('dup').onclick=()=>{push();const sp=findSpot(d.lib,d.x,d.y+DH(d)+40,null,zf(d))||{x:d.x+30,y:d.y+30};const n=addDev(d.lib,sp.x,sp.y);n.z=d.z;sel={d:n.u};all();showDev(n)};
   $('dd').onclick=()=>delDev(d.u);return}
  if(sel&&sel.c){const c=S.cables.find(x=>x.id===sel.c);if(!c||!okC(c)){sel=null;return bar()}
-  b.innerHTML=`<span class="grow"><b>${c.id} ${esc(c.type)}</b> ${esc(lbl(c.a))} → ${esc(lbl(c.b))}<br>Drag the pink handles or any part of the line to reshape it. Add bend gives you more handles for tight spaces. Drag either end to another port to re-route it. To remove it, tap Delete cable or the red ×, or press Delete.</span><button id="cb">+ Add bend</button>${Array.isArray(c.r)&&c.r.length>3?'<button id="cx">− Remove bend</button>':''}${c.o||c.r?'<button id="cr">Reset path</button>':''}<button class="del" id="cd">Delete cable</button>`;
+  b.innerHTML=`<label style="display:flex;gap:8px;align-items:center">Length (m)<input id="clen" inputmode="decimal" value="${esc(c.len)}" style="width:90px" placeholder="e.g. 3"></label><span class="grow"><b>${c.id} ${esc(c.type)}</b> ${esc(lbl(c.a))} → ${esc(lbl(c.b))}<br>Drag the pink handles or any part of the line to reshape it; it snaps straight when it lines up, and pulls free if you keep dragging. Add bend gives you more handles for tight spaces. Drag either end to another port to re-route it. To remove it, tap Delete cable or the red ×, or press Delete.</span><button id="cb">+ Add bend</button>${Array.isArray(c.r)&&c.r.length>3?'<button id="cx">− Remove bend</button>':''}${c.o||c.r?'<button id="cr">Reset path</button>':''}<button class="del" id="cd">Delete cable</button>`;
+  $('clen').onfocus=()=>push();$('clen').oninput=e=>{c.len=e.target.value.replace(/[^\d.]/g,'').slice(0,6);draw();table();save()};
   if(c.o||c.r)$('cr').onclick=()=>{push();c.o=0;delete c.r;all()};
   $('cb').onclick=()=>{const cs=S.cables.filter(okC),r=route(c,cs.indexOf(c)),R=r.R.slice();if(R.length>=41){toast('That cable already has as many bends as it can take');return}
    let best=0,bl=-1;segs(r).forEach(s=>{if(s.x!=null&&Math.abs(s.b-s.a)>bl){bl=Math.abs(s.b-s.a);best=s.j}});const s=segs(r)[best];
@@ -560,7 +624,7 @@ function bar(){
   b.querySelector('.zc').onclick=e=>{const t=e.target.closest('[data-zc]');if(!t)return;push();z.c=+t.dataset.zc;all()};
   $('zfit').onclick=()=>{const ins=S.devices.filter(d=>zoneOf(d)===z);if(!ins.length){toast('No devices sit inside this zone yet');return}push();fitZone(z,ins);all()};
   $('zdel').onclick=()=>delZone(z.id);return}
- b.innerHTML=`<span class="grow">Drag from a port to another port to run a cable, or tap one port then another. Tap a cable, device or zone to select it; selected devices and zones get a corner handle to resize them. Drag a device, line or zone edge to move it (on a touchscreen, press and hold first). Drag empty space to pan; pinch or Ctrl + scroll to zoom.</span>`;
+ b.innerHTML=`<span class="grow">Drag from a port to another port to run a cable, or tap one port then another. Tap a cable, device or zone to select it; selected devices and zones get a corner handle to resize them. Drag a device, line or zone edge to move it (on a touchscreen, press and hold first). Drag empty space to pan; pinch or Ctrl + scroll to zoom. Tap the title block to fill it in. Press ? for keyboard shortcuts.</span>`;
 }
 
 function table(){
@@ -627,9 +691,9 @@ $('dP').addEventListener('close',()=>{$('pDel').dataset.arm='';$('pDel').textCon
 const svgPt=e=>{const p=sheet.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sheet.getScreenCTM().inverse())};
 const scl=()=>sheet.getBoundingClientRect().width/SW||1;
 const ptrs=new Map(),HOLD=220;let G=null,Z=null,raf=0;
-const keep=s=>{hist.push(s);if(hist.length>60)hist.shift()};
+const keep=s=>{hist.push(s);if(hist.length>60)hist.shift();fut=[]};
 const cableAt=(u,p)=>S.cables.find(c=>okC(c)&&((c.a[0]===u&&c.a[1]===p)||(c.b[0]===u&&c.b[1]===p)));
-function hitInfo(el){const f=s=>el&&el.closest?el.closest(s):null;let n=f('.cdel');if(n)return{t:'cdel',c:n.dataset.c};n=f('.rsz');if(n)return{t:'rsz',rk:n.dataset.rk,id:n.dataset.id};n=f('.port');if(n)return{t:'port',u:n.dataset.u,p:+n.dataset.p};n=f('.bend');if(n)return{t:'bend',c:n.dataset.c,k:n.dataset.k};n=f('.hit');if(n)return{t:'cab',c:n.dataset.c};n=f('.dev');if(n)return{t:'dev',u:n.dataset.u};n=f('.zh');if(n)return{t:'zone',z:n.dataset.z};return{t:'bg'}}
+function hitInfo(el){const f=s=>el&&el.closest?el.closest(s):null;let n=f('.cdel');if(n)return{t:'cdel',c:n.dataset.c};n=f('.rsz');if(n)return{t:'rsz',rk:n.dataset.rk,id:n.dataset.id};n=f('.port');if(n)return{t:'port',u:n.dataset.u,p:+n.dataset.p};n=f('.bend');if(n)return{t:'bend',c:n.dataset.c,k:n.dataset.k};n=f('.hit');if(n)return{t:'cab',c:n.dataset.c};n=f('.dev');if(n)return{t:'dev',u:n.dataset.u};n=f('.zh');if(n)return{t:'zone',z:n.dataset.z};n=f('.tblk');if(n)return{t:'tb'};return{t:'bg'}}
 function candidates(from,mc,end){const A=portXY(dev(from[0]),from[1]),out=[];
  S.devices.filter(okD).forEach(d=>lib(d.lib).ports.forEach((p,pi)=>{if(d.u===from[0]&&pi===from[1])return;
   const own=!!mc&&mc[end][0]===d.u&&mc[end][1]===pi,q=portXY(d,pi),t=cabType(A.t,q.t),busy=used(d.u,pi)&&!own;
@@ -638,10 +702,10 @@ const schedule=()=>{if(!raf)raf=requestAnimationFrame(frame)};
 function begin(m){const g=G,i=g.info;clearTimeout(g.timer);g.mode=m;
  if(m==='zone'){const z=zone(i.z);if(!z)return begin('pan');g.z=z;g.snap=snap();g.dx=g.s0.x-z.x;g.dy=g.s0.y-z.y;pend=null;sel={z:z.id};draw();bar();sheet.classList.add('dragging');return}
  if(m==='rsz'){g.snap=snap();g.rk=i.rk;if(i.rk==='d'){const d=dev(i.id);if(!okD(d))return begin('pan');g.d=d;g.el=sheet.querySelector(`.dev[data-u="${d.u}"]`)}else{const z=zone(i.id);if(!z)return begin('pan');g.z=z}pend=null;sheet.classList.add('dragging');return}
- if(m==='dev'){const d=dev(i.u);if(!okD(d))return begin('pan');g.d=d;g.snap=snap();g.dx=g.s0.x-d.x;g.dy=g.s0.y-d.y;pend=null;sel={d:d.u};draw();bar();g.el=sheet.querySelector(`.dev[data-u="${d.u}"]`);sheet.classList.add('dragging');return}
+ if(m==='dev'){const d=dev(i.u);if(!okD(d))return begin('pan');g.d=d;g.snap=snap();g.dx=g.s0.x-d.x;g.dy=g.s0.y-d.y;g.ln=links(d);pend=null;sel={d:d.u};draw();bar();g.el=sheet.querySelector(`.dev[data-u="${d.u}"]`);sheet.classList.add('dragging');return}
  if(m==='seg'){const c=S.cables.find(x=>x.id===i.c);if(!c||!okC(c))return begin('pan');const r=route(c,S.cables.filter(okC).indexOf(c)),s=g.s0;g.c=c;g.snap=snap();g.had=!!c.r;g.r0=r.R.slice();
   let k=i.k!=null&&i.k!==''?+i.k:null;if(k==null){if(r.R.length===3&&Math.abs(r.R[0]-r.R[2])<1)k='ax';else{const dist=q=>q.x!=null?Math.abs(s.x-q.x)+Math.max(0,Math.min(q.a,q.b)-s.y,s.y-Math.max(q.a,q.b)):Math.abs(s.y-q.y)+Math.max(0,Math.min(q.a,q.b)-s.x,s.x-Math.max(q.a,q.b));k=segs(r).map(q=>[dist(q),q.j]).sort((p,q)=>p[0]-q[0])[0][1]}}
-  g.k=k;c.r=g.r0.slice();pend=null;sel={c:c.id};draw();bar();sheet.classList.add('dragging');return}
+  g.k=k;g.A=r.A;g.B=r.B;c.r=g.r0.slice();pend=null;sel={c:c.id};draw();bar();sheet.classList.add('dragging');return}
  if(m==='wire'){const c=cableAt(i.u,i.p);if(c){const atA=c.a[0]===i.u&&c.a[1]===i.p;g.c=c;g.end=atA?'a':'b';g.from=atA?c.b:c.a}else g.from=[i.u,i.p];
   g.F=portXY(dev(g.from[0]),g.from[1]);g.cands=candidates(g.from,g.c,g.end);pend=null;sel=null;draw();bar();sheet.classList.add('wiring');return}
  g.wy=window.scrollY;sheet.classList.add('panning')}
@@ -653,8 +717,8 @@ function frame(){raf=0;const g=G;if(!g||g.mode==='wait')return;
  if(g.mode==='zone'){const z=g.z;z.x=Math.max(0,Math.min(SW-z.w,s.x-g.dx));z.y=Math.max(0,Math.min(SH-z.h,s.y-g.dy));g.moved=true;live()}
  else if(g.mode==='rsz'){if(g.rk==='d'){const d=g.d,h=H(lib(d.lib)),z=Math.max((s.x-d.x)/W,(s.y-d.y)/h);d.z=Math.max(.5,Math.min(1.6,(SW-10-d.x)/W,z));if(g.el)g.el.setAttribute('transform',`translate(${d.x},${d.y}) scale(${d.z})`)}
   else{const z=g.z;z.w=Math.max(80,Math.min(SW-z.x,s.x-z.x));z.h=Math.max(60,Math.min(SH-z.y,s.y-z.y))}g.moved=true;live()}
- else if(g.mode==='dev'){const d=g.d;d.x=Math.max(10,Math.min(SW-10-DW(d),s.x-g.dx));d.y=Math.max(10,Math.min(SH-40,s.y-g.dy));g.moved=true;if(g.el)g.el.setAttribute('transform',`translate(${d.x},${d.y})${zf(d)!==1?` scale(${zf(d)})`:''}`);live()}
- else if(g.mode==='seg'){const r=g.c.r,r0=g.r0,dx=s.x-g.s0.x,dy=s.y-g.s0.y;if(g.k==='ax'){for(let j=0;j<r.length;j+=2)r[j]=Math.max(10,Math.min(SW-10,r0[j]+dx))}else if(g.k%2)r[g.k]=Math.max(10,Math.min(SH-10,r0[g.k]+dy));else r[g.k]=Math.max(10,Math.min(SW-10,r0[g.k]+dx));g.moved=true;live()}
+ else if(g.mode==='dev'){const d=g.d;d.x=Math.max(10,Math.min(SW-10-DW(d),s.x-g.dx));d.y=Math.max(10,Math.min(SH-40,s.y-g.dy));g.moved=true;relink(g.ln||[]);if(g.el)g.el.setAttribute('transform',`translate(${d.x},${d.y})${zf(d)!==1?` scale(${zf(d)})`:''}`);live()}
+ else if(g.mode==='seg'){const r=g.c.r,r0=g.r0,dx=s.x-g.s0.x,dy=s.y-g.s0.y;if(g.k==='ax'){for(let j=0;j<r.length;j+=2)r[j]=Math.max(10,Math.min(SW-10,r0[j]+dx))}else if(g.k%2)r[g.k]=snapSeg(g.c,g.k,Math.max(10,Math.min(SH-10,r0[g.k]+dy)),g.A,g.B);else r[g.k]=snapSeg(g.c,g.k,Math.max(10,Math.min(SW-10,r0[g.k]+dx)),g.A,g.B);g.moved=true;live()}
  else if(g.mode==='wire'){g.p=s;const R=Math.max(18,26/scl());let best=null,bd=R*R,bad=null,bb=R*R;
   g.cands.forEach(k=>{const dd=(k.x-s.x)**2+(k.y-s.y)**2;if(k.ok){if(dd<bd){bd=dd;best=k}}else if(dd<bb){bb=dd;bad=k}});g.tgt=best;g.bad=best?null:bad;live()}
  if(again)schedule()}
@@ -671,7 +735,7 @@ sheet.addEventListener('pointerdown',e=>{
 window.addEventListener('pointermove',e=>{const q=ptrs.get(e.pointerId);if(!q)return;q.x=e.clientX;q.y=e.clientY;
  if(Z){if(ptrs.size<2)return;const[a,b]=[...ptrs.values()],r=wrap.getBoundingClientRect(),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;setZ(Z.z0*Math.hypot(a.x-b.x,a.y-b.y)/Z.d0);wrap.scrollLeft=Z.ux*zoom-(mx-r.left);wrap.scrollTop=Z.uy*zoom-(my-r.top);return}
  const g=G;if(!g||e.pointerId!==g.id)return;g.lx=e.clientX;g.ly=e.clientY;
- if(g.mode==='wait'){if(Math.hypot(g.lx-g.x0,g.ly-g.y0)<(g.touch?8:4))return;const t=g.info.t;begin(t==='port'?'wire':t==='rsz'?'rsz':t==='bend'?'seg':(t==='bg'||g.touch)?'pan':t==='dev'?'dev':t==='zone'?'zone':'seg')}
+ if(g.mode==='wait'){if(Math.hypot(g.lx-g.x0,g.ly-g.y0)<(g.touch?8:4))return;const t=g.info.t;begin(t==='port'?'wire':t==='rsz'?'rsz':t==='bend'?'seg':(t==='bg'||t==='tb'||g.touch)?'pan':t==='dev'?'dev':t==='zone'?'zone':'seg')}
  schedule()});
 function up(e){if(!ptrs.delete(e.pointerId))return;
  if(Z){if(ptrs.size<2)Z=null;return}
@@ -682,8 +746,8 @@ function up(e){if(!ptrs.delete(e.pointerId))return;
  if(g.mode==='wait')return tap(g.info);
  if(g.mode==='zone'){const z=g.z;if(g.moved){z.x=Math.max(0,Math.min(SW-z.w,Math.round(z.x/10)*10));z.y=Math.max(0,Math.min(SH-z.h,Math.round(z.y/10)*10));keep(g.snap)}all();return}
  if(g.mode==='rsz'){if(g.moved){if(g.rk==='d'){const d=g.d;d.z=Math.max(.5,Math.min(1.6,Math.round(d.z*20)/20));d.x=Math.min(d.x,SW-10-DW(d));if(d.z===1)delete d.z}else{const z=g.z;z.w=Math.max(80,Math.round(z.w/10)*10);z.h=Math.max(60,Math.round(z.h/10)*10)}keep(g.snap)}all();return}
- if(g.mode==='dev'){const d=g.d;if(g.moved){d.x=Math.max(10,Math.min(SW-10-DW(d),Math.round(d.x/10)*10));d.y=Math.max(10,Math.min(SH-40,Math.round(d.y/10)*10));keep(g.snap)}all();return}
- if(g.mode==='seg'){const c=g.c;if(g.moved){c.r=c.r.map(v=>Math.round(v/5)*5);keep(g.snap)}else if(!g.had)delete c.r;all();return}
+ if(g.mode==='dev'){const d=g.d;if(g.moved){d.x=Math.max(10,Math.min(SW-10-DW(d),Math.round(d.x/10)*10));d.y=Math.max(10,Math.min(SH-40,Math.round(d.y/10)*10));relink(g.ln||[]);keep(g.snap)}all();return}
+ if(g.mode==='seg'){const c=g.c;if(g.moved){const A=g.A,B=g.B,ex=[A.y,B.y];c.r=c.r.map((v,j)=>j%2&&ex.some(t=>Math.abs(t-v)<.5)?v:Math.round(v/5)*5);if(g.snapped)simplify(c,g.A,g.B);keep(g.snap)}else if(!g.had)delete c.r;all();return}
  if(g.mode==='wire')endWire(g)}
 window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 function endWire(g){const t=g.tgt,c=g.c;
@@ -691,6 +755,7 @@ function endWire(g){const t=g.tgt,c=g.c;
  if(c){if(c[g.end][0]===t.u&&c[g.end][1]===t.p){sel={c:c.id};all();return}push();c[g.end]=[t.u,t.p];c.type=t.t;c.o=0;delete c.r;sel={c:c.id};all();toast(`${c.id} moved to ${lbl(c[g.end])}`);return}
  push();const n=connect(g.from,[t.u,t.p],t.t);sel={c:n.id};all();toast(`${n.id} ${t.t} added`)}
 function tap(i){
+ if(i.t==='tb'){pend=null;sel=null;draw();bar();openTb();return}
  if(i.t==='cdel'){delCable(i.c);return}
  if(i.t==='port'){const u=i.u,p=i.p;
   if(!pend){const c=cableAt(u,p);if(c){sel={c:c.id};draw();bar();return}pend=[u,p];sel=null;draw();bar();return}
@@ -707,13 +772,27 @@ function tap(i){
 sheet.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 sheet.addEventListener('contextmenu',e=>e.preventDefault());
 wrap.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=wrap.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top,ux=(wrap.scrollLeft+ox)/zoom,uy=(wrap.scrollTop+oy)/zoom;setZ(zoom*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.008));wrap.scrollLeft=ux*zoom-ox;wrap.scrollTop=uy*zoom-oy},{passive:false});
+let clip=null,pasteN=0,nudgeT=0;
+function pasteDev(src){const l=lib(src.lib);if(!l){toast('That product is no longer in the library');return}push();const sp=findSpot(src.lib,src.x+30*pasteN,src.y+30*pasteN,null,src.z||1)||{x:Math.min(SW-10-W,src.x+30),y:Math.min(SH-40,src.y+30)};const n=addDev(src.lib,sp.x,sp.y);if(src.z)n.z=src.z;sel={d:n.u};pend=null;all();showDev(n);toast(`${n.tag} pasted. Undo takes it away.`)}
 window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;
+ {const t=e.target,typing=t&&t.matches&&t.matches('input,select,textarea,[contenteditable],[contenteditable] *'),mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(!typing&&!G){
+   if(mod&&!e.altKey&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+   if(mod&&!e.altKey&&k==='y'){e.preventDefault();redo();return}
+   if(mod&&k==='c'&&sel&&sel.d){const d=dev(sel.d);if(okD(d)){clip={lib:d.lib,x:d.x,y:d.y,z:d.z};pasteN=0;toast(`${d.tag} copied. Ctrl+V pastes it, in this room or another.`)}return}
+   if(mod&&k==='v'&&clip){e.preventDefault();pasteN++;pasteDev(clip);return}
+   if(mod&&k==='d'&&sel&&sel.d){e.preventDefault();const d=dev(sel.d);if(okD(d)){pasteN=1;pasteDev({lib:d.lib,x:d.x,y:d.y,z:d.z})}return}
+   if(e.key.startsWith('Arrow')&&sel&&(sel.d||sel.z)&&!mod){e.preventDefault();const st=e.shiftKey?20:5,dx=e.key==='ArrowLeft'?-st:e.key==='ArrowRight'?st:0,dy=e.key==='ArrowUp'?-st:e.key==='ArrowDown'?st:0,now=Date.now();if(now-nudgeT>800)push();nudgeT=now;
+    if(sel.d){const d=dev(sel.d);if(d){const ln=links(d);d.x=Math.max(10,Math.min(SW-10-DW(d),d.x+dx));d.y=Math.max(10,Math.min(SH-40,d.y+dy));relink(ln)}}else{const z=zone(sel.z);if(z){z.x=Math.max(0,Math.min(SW-z.w,z.x+dx));z.y=Math.max(0,Math.min(SH-z.h,z.y+dy))}}draw();save();return}
+   if(!mod&&!e.altKey&&e.key==='?'){e.preventDefault();$('dKeys').showModal();return}
+   if(!mod&&!e.altKey&&k==='t'){e.preventDefault();openTb();return}
+  }}
  if(e.key==='Escape'&&(pend||sel)){pend=null;sel=null;draw();bar();return}
  if(e.key!=='Delete'&&e.key!=='Backspace')return;const t=e.target;if(t&&t.matches&&t.matches('input,select,textarea,[contenteditable],[contenteditable] *'))return;
  if(G)return;if(sel&&sel.c){e.preventDefault();delCable(sel.c)}else if(sel&&sel.d){e.preventDefault();delDev(sel.d)}else if(sel&&sel.z){e.preventDefault();delZone(sel.z)}});
 
 // tools
-$('tb').addEventListener('input',e=>{const id=e.target.dataset.len;if(!id)return;const c=S.cables.find(x=>x.id===id);c.len=e.target.value.replace(/[^\d.]/g,'');bom();save()});
+$('tb').addEventListener('input',e=>{const id=e.target.dataset.len;if(!id)return;const c=S.cables.find(x=>x.id===id);c.len=e.target.value.replace(/[^\d.]/g,'');draw();bom();save()});
 $('tb').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;push();S.cables=S.cables.filter(c=>c.id!==id);if(sel&&sel.c===id)sel=null;all()});
 $('title').oninput=e=>{PR.title=e.target.value;draw();save()};
 const paper=(w,h)=>{const mm=Math.max(w*.8164+48,h*.8164+48)*.3528;return mm<=440?'A3':mm<=620?'A2':mm<=870?'A1':mm<=1220?'A0':'larger than A0'};
@@ -733,7 +812,23 @@ $('fSize').onsubmit=e=>{e.preventDefault();const w=Math.round(Math.max(1000,Math
  sc.onchange=()=>{const v=sc.value;if(v)document.documentElement.dataset.nbg=v;else delete document.documentElement.dataset.nbg;try{localStorage.setItem('avlg-scheme',v)}catch(e){}toast(v?sc.options[sc.selectedIndex].text+' colour scheme on. Choose Default to go back.':'Default colour scheme')}}
 $('bZone').onclick=()=>{addZone();wrap.scrollIntoView({behavior:'smooth',block:'start'})};
 $('bAdd').onclick=()=>$('lib').scrollIntoView({behavior:'smooth'});
-$('bUndo').onclick=()=>{if(!hist.length){toast('Nothing to undo');return}restore(hist.pop());sel=null;pend=null;$('title').value=PR.title||'';all()};
+function undo(){if(!hist.length){toast('Nothing to undo');return}fut.push(snap());restore(hist.pop());sel=null;pend=null;$('title').value=PR.title||'';all()}
+function redo(){if(!fut.length){toast('Nothing to redo');return}hist.push(snap());restore(fut.pop());sel=null;pend=null;$('title').value=PR.title||'';all()}
+$('bUndo').onclick=undo;$('bRedo').onclick=redo;
+// title block dialog
+const revRow=r=>`<tr><td><input aria-label="Revision" maxlength="4" value="${esc(r.r)}"></td><td><input aria-label="Revision date" type="date" value="${esc(r.d)}"></td><td><input aria-label="Description" maxlength="80" value="${esc(r.t)}" placeholder="First issue"></td><td><input aria-label="By" maxlength="24" value="${esc(r.by)}"></td><td><button type="button" class="del" aria-label="Remove revision" data-rr>×</button></td></tr>`;
+const nextRev=()=>{const rs=[...$('tbRevs').querySelectorAll('tr')].map(tr=>tr.querySelector('input').value.trim()),l=rs[rs.length-1];if(!l)return'A';if(/^\d+$/.test(l))return String(+l+1);if(/^[A-Y]$/i.test(l))return String.fromCharCode(l.toUpperCase().charCodeAt(0)+1);return''};
+function openTb(){const t=PR.tb||{};$('tbTitle').value=PR.title||'';$('tbClient').value=t.client||'';$('tbJob').value=t.job||'';$('tbBy').value=t.by||'';$('tbChk').value=t.chk||'';$('tbDwg').value=t.dwg||'';$('tbDate').value=t.date||'';
+ $('tbRevs').innerHTML=(PR.revs||[]).map(revRow).join('');$('dTb').showModal()}
+$('bTb').onclick=openTb;$('tbCancel').onclick=()=>$('dTb').close();
+$('tbAddRev').onclick=()=>{$('tbRevs').insertAdjacentHTML('beforeend',revRow({r:nextRev(),d:today(),t:(PR.revs||[]).length||$('tbRevs').children.length?'':'First issue',by:$('tbBy').value.trim()}));const ins=$('tbRevs').lastElementChild.querySelectorAll('input');ins[2].focus()};
+$('tbRevs').onclick=e=>{const b=e.target.closest('[data-rr]');if(b)b.closest('tr').remove()};
+$('fTb').onsubmit=e=>{e.preventDefault();push();PR.title=$('tbTitle').value.trim().slice(0,80);$('title').value=PR.title;
+ PR.tb=normTb({client:$('tbClient').value.trim(),job:$('tbJob').value.trim(),by:$('tbBy').value.trim(),chk:$('tbChk').value.trim(),dwg:$('tbDwg').value.trim(),date:$('tbDate').value});
+ PR.revs=normRevs([...$('tbRevs').querySelectorAll('tr')].map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value.trim());return{r:v[0],d:v[1],t:v[2],by:v[3]}}));
+ $('dTb').close();all();toast('Title block updated. Undo puts the old details back.')};
+
+$('kClose').onclick=()=>$('dKeys').close();
 $('bSample').onclick=()=>{push();sample();sel=null;pend=null;all();toast('Sample room loaded into this room. Undo restores your drawing.')};
 $('bClear').onclick=()=>{push();S.devices=[];S.cables=[];S.zones=[];S.n=0;sel=null;pend=null;all();toast('This room cleared. Undo brings it back.')};
 const setZ=z=>{zoom=Math.max(.3,Math.min(2,z));sheet.style.width=SW*zoom+'px';sheet.style.height=SH*zoom+'px'};
@@ -829,27 +924,23 @@ function rrect(x,y,w,h,r){const k=.5523*r;return[`${F(x+r)} ${F(y)} m`,`${F(x+w-
 function circ(x,y,r){const k=.5523*r;return`${F(x+r)} ${F(y)} m ${F(x+r)} ${F(y+k)} ${F(x+k)} ${F(y+r)} ${F(x)} ${F(y+r)} c ${F(x-k)} ${F(y+r)} ${F(x-r)} ${F(y+k)} ${F(x-r)} ${F(y)} c ${F(x-r)} ${F(y-k)} ${F(x-k)} ${F(y-r)} ${F(x)} ${F(y-r)} c ${F(x+k)} ${F(y-r)} ${F(x+r)} ${F(y-k)} ${F(x+r)} ${F(y)} c h`}
 function txt(o,x,y,s,size,color,b,anchor){const w=anchor?tw(s,size,b):0;const xx=anchor==='middle'?x-w/2:anchor==='end'?x-w:x;o.push(`BT /${b?'F2':'F1'} ${F(size)} Tf ${RGB(color,'rg')} 1 0 0 -1 ${F(xx)} ${F(y)} Tm ${pstr(s)} Tj ET`)}
 function svgD(d){let x=0,y=0;const out=[];for(const t of d.match(/[MHV][^MHV]*/g)){const n=t.slice(1).trim().split(/[\s,]+/).map(Number);if(t[0]==='M'){x=n[0];y=n[1];out.push(`${F(x)} ${F(y)} m`)}else if(t[0]==='H'){x=n[0];out.push(`${F(x)} ${F(y)} l`)}else{y=n[0];out.push(`${F(x)} ${F(y)} l`)}}return out.join(' ')}
-function pdfDiagram(o){dims();const LY=SH-82,TX=SW-400,TY=SH-110;
+function pdfDiagram(o){dims();const LY=SH-82;
  o.push(RGB('#ffffff','rg'),`0 0 ${SW} ${SH} re f`,RGB('#eef1f8','RG'),'0.6 w');
  for(let x=20;x<SW;x+=20)o.push(`${x} 0 m ${x} ${SH} l S`);for(let y=20;y<SH;y+=20)o.push(`0 ${y} m ${SW} ${y} l S`);
  o.push(RGB('#0b1020','RG'),'1.5 w',`8 8 ${SW-16} ${SH-16} re S`,'1 J 1 j');
  const zs=S.zones||[];zs.forEach(z=>{const c=ZC[z.c|0]||ZC[0];o.push(RGB(c.f,'rg'),rrect(z.x,z.y,z.w,z.h,10)+' f')});
  zs.forEach(z=>{const c=ZC[z.c|0]||ZC[0],lab=fit(z.label||'Zone',Math.max(10,z.w-38),12,1),lw=Math.max(30,Math.min(z.w-16,tw(lab,12,1)+22));o.push(RGB(c.s,'RG'),'1.6 w','[10 6] 0 d',rrect(z.x,z.y,z.w,z.h,10)+' S','[] 0 d',RGB(c.s,'rg'),rrect(z.x+8,z.y+8,lw,22,11)+' f');txt(o,z.x+19,z.y+23,lab,12,'#ffffff',1)});
- S.cables.filter(okC).forEach((c,i)=>{const r=route(c,i),st=CAB[c.type]||CAB.LAN,lab=c.id+' '+c.type.replace(/^USB (?=[AB]-)/,'');
-  o.push(RGB(st.c,'RG'),'2.4 w',`[${st.d}] 0 d`,svgD(r.d)+' S','[] 0 d',RGB('#ffffff','rg'),'1 w',rrect(r.lx-32,r.ly-9,64,18,9)+' B');txt(o,r.lx,r.ly+4,lab,10.5,st.c,1,'middle')});
+ S.cables.filter(okC).forEach((c,i)=>{const r=route(c,i),st=CAB[c.type]||CAB.LAN,lab=c.id+' '+c.type.replace(/^USB (?=[AB]-)/,''),lw=lenW(c);
+  o.push(RGB(st.c,'RG'),'2.4 w',`[${st.d}] 0 d`,svgD(r.d)+' S','[] 0 d',RGB('#ffffff','rg'),'1 w',rrect(r.lx-32,r.ly-9,64,18,9)+' B');txt(o,r.lx,r.ly+4,lab,10.5,st.c,1,'middle');if(c.len){o.push(RGB(st.c,'rg'),rrect(r.lx-lw/2,r.ly+10,lw,14,7)+' f');txt(o,r.lx,r.ly+20.5,c.len+' m',9.5,'#ffffff',1,'middle')}});
  S.devices.filter(okD).forEach(d=>{const l=lib(d.lib),h=H(l),x=0,y=0,k=.5523*6;o.push(`q ${F(zf(d))} 0 0 ${F(zf(d))} ${F(d.x)} ${F(d.y)} cm`);
   o.push(RGB('#e3e6ee','rg'),rrect(x+3,y+4,W,h,6)+' f',RGB('#ffffff','rg'),rrect(x,y,W,h,6)+' f',RGB(hc(l.brand),'rg'),`${F(x)} ${F(y+36)} m ${F(x)} ${F(y+6)} l ${F(x)} ${F(y+6-k)} ${F(x+6-k)} ${F(y)} ${F(x+6)} ${F(y)} c ${F(x+W-6)} ${F(y)} l ${F(x+W-6+k)} ${F(y)} ${F(x+W)} ${F(y+6-k)} ${F(x+W)} ${F(y+6)} c ${F(x+W)} ${F(y+36)} l h f`,RGB('#0b1020','RG'),'1.3 w',rrect(x,y,W,h,6)+' S');
   txt(o,x+10,y+16,fit(hn(l),W-20,12.5,1),12.5,'#ffffff',1);txt(o,x+10,y+30,fit(d.tag,W-20,10,0),10,'#dfe4f5',0);
   const kk={L:0,R:0};l.ports.forEach((p,pi)=>{const py=y+54+kk[p[2]]++*20,px=p[2]==='L'?x:x+W;
    txt(o,p[2]==='L'?x+12:x+W-12,py+4,fit(p[0],W/2-16,10.5,0),10.5,'#0b1020',0,p[2]==='L'?'':'end');
    o.push(RGB(used(d.u,pi)?PT[p[1]]:'#ffffff','rg'),RGB(PT[p[1]],'RG'),'2 w',circ(px,py,5)+' B')});o.push('Q')});
- o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1 w',`24 ${LY} 760 64 re B`);txt(o,36,LY+20,'CABLE LEGEND',11,'#0b1020',1);
- Object.entries(CAB).forEach(([n,s],i)=>{const x=36+i*106;o.push(RGB(s.c,'RG'),'2.6 w',`[${s.d}] 0 d`,`${x} ${LY+42} m ${x+36} ${LY+42} l S`,'[] 0 d');txt(o,x+42,LY+46,n,11,'#0b1020',0)});
- const dt=new Date(),ds=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
- o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1.5 w',`${TX} ${TY} 376 92 re B`,RGB('#1240e0','rg'),`${TX} ${TY} 376 26 re f`);
- txt(o,TX+10,TY+18,'SIGNAL LINE DIAGRAM',12,'#ffffff',1);txt(o,TX+366,TY+18,`Sheet ${PR.cur+1} of ${PR.pages.length}`,11,'#ffffff',0,'end');txt(o,TX+10,TY+45,fit(PR.title||'',356,14,1),14,'#0b1020',1);txt(o,TX+10,TY+61,fit(S.name||'',356,11.5,0),11.5,'#5b6478',0);
- o.push(RGB('#0b1020','RG'),'1 w',`${TX} ${TY+68} m ${TX+376} ${TY+68} l S`);txt(o,TX+10,TY+84,'Date '+ds,11,'#0b1020',0);
- txt(o,TX+150,TY+84,`${S.devices.filter(okD).length} devices · ${S.cables.filter(okC).length} cables`,11,'#0b1020',0);txt(o,TX+366,TY+84,'AV-'+pad(PR.cur+1),11,'#0b1020',0,'end')}
+ o.push(RGB('#ffffff','rg'),RGB('#0b1020','RG'),'1 w',`24 ${LY} 430 64 re B`);txt(o,36,LY+20,'CABLE LEGEND',11,'#0b1020',1);
+ Object.entries(CAB).forEach(([n,s],i)=>{const x=36+(i%4)*104,ly=LY+36+Math.floor(i/4)*18;o.push(RGB(s.c,'RG'),'2.6 w',`[${s.d}] 0 d`,`${x} ${ly} m ${x+36} ${ly} l S`,'[] 0 d');txt(o,x+42,ly+4,n,11,'#0b1020',0)});
+ tbPDF(o)}
 function buildPdf(idx){const PW=1190.55,PH=841.89,pages=[],title=PR.title||'Line diagram',IX=Array.isArray(idx)&&idx.length?idx.filter(i=>PR.pages[i]):PR.pages.map((p,i)=>i);IX.forEach(i=>withPage(i,()=>{dims();const k=Math.max(SW/1400,SH/900);pdfRoom(pages,PW,PH,title,Math.max(PW,(SW*.8164)+48),Math.max(PH,(SH*.8164)+48))}));return pdfFile(pages,PW,PH,title)}
 function pdfRoom(pages,PW,PH,ptitle,DW_,DH_){const multi=PR.pages.length>1,title=multi?ptitle+' — '+(S.name||'Room '+(PR.cur+1)):ptitle;
  const s=Math.min((DW_-48)/SW,(DH_-48)/SH),ox=(DW_-SW*s)/2,oy=(DH_-SH*s)/2;
@@ -887,8 +978,10 @@ function normPage(dr){if(!dr||!Array.isArray(dr.devices)||!Array.isArray(dr.cabl
   zones:(Array.isArray(dr.zones)?dr.zones:[]).filter(z=>z&&typeof z.id==='string').slice(0,60).map(z=>{const w=Math.max(80,Math.min(MW,+z.w||300)),h=Math.max(60,Math.min(MH,+z.h||200));return{id:z.id.slice(0,12),label:String(z.label??'Zone').slice(0,40),c:Math.max(0,Math.min(ZC.length-1,parseInt(z.c)||0)),x:Math.max(0,Math.min(MW-w,+z.x||0)),y:Math.max(0,Math.min(MH-h,+z.y||0)),w,h}})};
  p.k=Math.max(p.k,0,...p.devices.map(d=>parseInt(d.u.slice(1))||0));p.n=Math.max(p.n,0,...p.cables.map(c=>parseInt(c.id.slice(1))||0));p.zk=Math.max(p.zk,0,...p.zones.map(z=>parseInt(z.id.slice(1))||0));return p}
 function normProject(j){if(!j||!Array.isArray(j.pages))return null;const pages=j.pages.slice(0,50).map(normPage).filter(Boolean);if(!pages.length)return null;
- return{title:String(j.title??'').slice(0,80),pages,cur:Math.max(0,Math.min(pages.length-1,parseInt(j.cur)||0))}}
-function projectJSON(){const ids=new Set(PR.pages.flatMap(p=>p.devices.map(d=>d.lib)));return JSON.stringify({app:'av-line-diagram',version:3,saved:new Date().toISOString(),project:{title:PR.title,cur:PR.cur,pages:PR.pages},products:USER().filter(p=>ids.has(p.id)).map(p=>({id:p.id,...toDoc(p)}))},null,1)}
+ return{title:String(j.title??'').slice(0,80),pages,cur:Math.max(0,Math.min(pages.length-1,parseInt(j.cur)||0)),tb:normTb(j.tb),revs:normRevs(j.revs)}}
+function normTb(t){const o={},L={client:60,job:24,by:24,chk:24,dwg:16,date:10};if(t&&typeof t==='object')for(const k in L){const v=String(t[k]??'').slice(0,L[k]);if(v)o[k]=v}if(o.date&&!/^\d{4}-\d{2}-\d{2}$/.test(o.date))delete o.date;return o}
+function normRevs(a){return(Array.isArray(a)?a:[]).slice(0,30).filter(r=>r&&typeof r==='object').map(r=>({r:String(r.r??'').slice(0,4),d:String(r.d??'').slice(0,10),t:String(r.t??'').slice(0,80),by:String(r.by??'').slice(0,24)})).filter(r=>r.r||r.t)}
+function projectJSON(){const ids=new Set(PR.pages.flatMap(p=>p.devices.map(d=>d.lib)));return JSON.stringify({app:'av-line-diagram',version:3,saved:new Date().toISOString(),project:{title:PR.title,cur:PR.cur,pages:PR.pages,tb:PR.tb||{},revs:PR.revs||[]},products:USER().filter(p=>ids.has(p.id)).map(p=>({id:p.id,...toDoc(p)}))},null,1)}
 async function openProject(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast('That file is not a project file');return}
  let np=j&&j.project?normProject(j.project):null;
  if(!np&&j&&j.drawing){const dr=j.drawing;np=normProject({title:dr.title,pages:[{...dr,name:dr.name||'Room 1'}]})}
@@ -1122,5 +1215,6 @@ if(!window.claude||typeof claude.use!=='function')bkInit();aiState(false);
 })();
 }
 </script>
-<footer class="band note" style="text-align:center;margin:0">&copy; 2026 Daniel Kong. All rights reserved. Proprietary software: copying, modifying or redistributing this tool without permission is not allowed. Product names are trademarks of their owners.</footer>
+<footer class="legal"><span>© 2026 Daniel Kong. All rights reserved.</span><span>For legitimate design and documentation of AV systems only. Not intended to be misused for any purpose.</span><button id="bAbout">About, terms &amp; acceptable use</button></footer>
+<script>document.getElementById('bAbout').onclick=()=>document.getElementById('dAbout').showModal();document.getElementById('abClose').onclick=()=>document.getElementById('dAbout').close()</script>
 </body></html>

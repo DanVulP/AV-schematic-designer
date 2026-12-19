@@ -11,8 +11,12 @@ Open `index.html` in a modern browser. There is no build step and no server. Pro
 ## Features
 
 - **Product library** with a catalogue of real products and their named ports (inputs on the left, outputs on the right). Add, edit, duplicate or delete products and ports.
-- **Drag-and-drop canvas**: place devices, drag them smoothly, and connect ports with cable lines. Only port pairs that form a supported cable type can be connected. Each cable has draggable bend handles to route it around other devices (Add bend and Remove bend change how many), paths can be reset, and the sheet supports zoom and undo. **Page size** makes the sheet bigger for designs that do not fit.
+- **Drag-and-drop canvas**: place devices, drag them smoothly, and connect ports with cable lines. Only port pairs that form a supported cable type can be connected. Each cable has draggable bend handles to route it around other devices (Add bend and Remove bend change how many), paths can be reset, and the sheet supports zoom, undo and redo. **Page size** makes the sheet bigger for designs that do not fit.
 - **Device tags** with a configurable tag prefix.
+- **Title block**: tap the title block (or press T) to set the project name, client, project number, drawn by, checked by, drawing number prefix and issue date. Add revisions (letter, date, description, by); the newest shows in the title block and the last four print in a revision table beside it.
+- **Cable lengths on the drawing**: a length typed in the cable schedule, or in the bar when a cable is selected, shows under that cable's label and in every export.
+- **Cable bend snapping**: a dragged part of a cable snaps straight when it lines up with its port or the next run, pulls free if you keep dragging, and runs snapped level with a port stay level when the device moves.
+- **Keyboard shortcuts**: Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo, Ctrl+C / Ctrl+V copy and paste devices (across rooms), Ctrl+D duplicate, arrow keys to nudge (Shift for a full grid square), Delete, Escape, T for the title block and ? for the list.
 - **Sample rooms**: huddle room, meeting room, training room, Lightware boardroom, full Neat and full Lightware designs.
 - **Assistant**: describe a room (or read a floor plan) and it proposes a design using only catalogue products and valid connections, then draws it on the sheet or places the products only.
 - **Bill of materials** and **cable schedule**, generated from the drawing.
@@ -48,6 +52,6 @@ Room designs use only catalogue products and their port names, and only connect 
 
 Copyright © 2026 Daniel Kong. All rights reserved.
 
-This is **proprietary software, not open source**. The code is public only so the tool can be hosted and used. You may use the hosted page to draw your own diagrams, and the diagrams you make are yours. You may not copy, re-host, modify, redistribute, sell or rebrand the tool, extract its product catalogue or sample designs, or use any of it to train AI models without written permission. See [LICENSE](LICENSE) for the full terms and [NOTICE.md](NOTICE.md) for a summary and how to report misuse.
+This is **proprietary software, not open source**. The code is public only so the tool can be hosted and used. You may use the hosted page to draw your own diagrams, and the diagrams you make are yours. The tool is for the legitimate design and documentation of AV systems only and is not intended to be misused for any purpose; the page's **About, terms & acceptable use** link has the full wording. You may not copy, re-host, modify, redistribute, sell or rebrand the tool, extract its product catalogue or sample designs, or use any of it to train AI models without written permission. See [LICENSE](LICENSE) for the full terms and [NOTICE.md](NOTICE.md) for a summary and how to report misuse.
 
 Product and brand names are trademarks of their respective owners and are used only to identify products.
