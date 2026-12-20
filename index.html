@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cliAHfEQuiQrTjDLUHdQJwEluUy5akjvT4YQGu0xr40=' 'sha256-B1xQu0wBhEoZpUVClxZMwgTaMqb/LNLBNNI65pcoSGc=' 'sha256-1UtLCWnnKTadkoRTONDhlO25xgVqZuMTBNDb9ZfCYKY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://api.openai.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cliAHfEQuiQrTjDLUHdQJwEluUy5akjvT4YQGu0xr40=' 'sha256-B1xQu0wBhEoZpUVClxZMwgTaMqb/LNLBNNI65pcoSGc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://api.openai.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <!--
 AV Line Diagram Generator (AV Schematic Designer)
 Copyright (c) 2026 Daniel Kong. All rights reserved.
@@ -40,7 +40,7 @@ input,select{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid
 
 <style>
 .top{background:var(--co);color:#fff;padding:16px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
-.legal{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:center;text-align:center;padding:14px max(4vw,14px);font-size:13px;color:var(--mute);border-top:1px solid var(--line);background:var(--pan)}.legal button{min-height:0;border:0;background:none;padding:0;color:var(--co);text-decoration:underline;font-size:13px}
+.legal{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:center;text-align:center;padding:14px max(4vw,14px);font-size:13px;color:var(--mute);border-top:1px solid var(--line);background:var(--pan)}.legal a{color:var(--co);font-size:13px}.legal button{min-height:0;border:0;background:none;padding:0;color:var(--co);text-decoration:underline;font-size:13px}
 #dAbout p{margin:0 0 12px;font-size:15px}
 .pvb{background:#ffe8a3;color:#3d2c00;padding:8px max(4vw,14px);font-size:14px;font-weight:500}
 .tbg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
@@ -271,14 +271,6 @@ dialog label{display:grid;gap:4px;margin-bottom:10px;font-size:14px;font-weight:
 <dialog id="dKeys"><h2 style="font-size:22px;margin-bottom:6px">Keyboard shortcuts</h2><p class="note">On a Mac, use Cmd in place of Ctrl.</p>
 <div class="kb"><kbd>Ctrl Z</kbd><span>Undo</span><kbd>Ctrl Y · Ctrl Shift Z</kbd><span>Redo</span><kbd>Ctrl C</kbd><span>Copy the selected device</span><kbd>Ctrl V</kbd><span>Paste the copied device (works across rooms)</span><kbd>Ctrl D</kbd><span>Duplicate the selected device</span><kbd>Arrow keys</kbd><span>Nudge the selected device or zone by 5</span><kbd>Shift + arrows</kbd><span>Nudge by 20 (one grid square)</span><kbd>Delete</kbd><span>Delete the selected cable, device or zone</span><kbd>Escape</kbd><span>Clear the selection</span><kbd>T</kbd><span>Open the title block (or tap it on the drawing)</span><kbd>?</kbd><span>Show this list</span></div>
 <div class="row"><button class="pri" id="kClose">Close</button></div></dialog>
-<dialog id="dAbout"><h2 style="font-size:22px;margin-bottom:12px">About AV Line Diagram Generator</h2>
-<p><b>AV Line Diagram Generator</b> draws AV signal line diagrams for meeting rooms, with a bill of materials and cable schedule built from the drawing. Your projects and the products you add are kept in this browser and in the page's own saved library.</p>
-<p><b>Copyright.</b> © 2026 Daniel Kong. All rights reserved. This tool, its code, its design, its product catalogue and its sample designs may not be copied, extracted, redistributed, modified, resold, re-hosted, rebranded or republished, or used to train AI models, without the written permission of the copyright holder. Diagrams you draw and export with it are yours to use.</p>
-<p><b>Acceptable use.</b> This tool is provided for the legitimate design and documentation of AV systems. It is not intended to be misused for any purpose, including copying or passing off the tool or its catalogue as your own, impersonating other products, people or organisations, producing misleading or falsified drawings or records, or any unlawful activity. You are responsible for how you use it and for the drawings you issue.</p>
-<p><b>No warranty.</b> The tool is provided as is, without warranty of any kind. Check port names, connections, cable types and lengths against the manufacturers' documents and the site before relying on a drawing. The author is not liable for any loss or damage from its use.</p>
-<p><b>Trademarks.</b> Barco, ClickShare, Lumens, MuxLab, Neat, Insta360, Sennheiser and Lightware are trademarks of their respective owners and are used only to identify products. This is an independent tool and is not made, endorsed or supported by any of them.</p>
-<p class="note">Full terms: <a href="https://github.com/DanVulP/AV-schematic-designer/blob/main/LICENSE">LICENSE</a> · How to report misuse: <a href="https://github.com/DanVulP/AV-schematic-designer/blob/main/NOTICE.md">NOTICE</a></p>
-<div class="row"><button class="pri" id="abClose">Close</button></div></dialog>
 <dialog id="dRoom"><form id="fRoom"><h2 style="font-size:22px;margin-bottom:12px">Room</h2>
 <label>Room name<input id="rName" maxlength="40" required placeholder="Boardroom 3.02"></label>
 <div class="row"><button class="pri" type="submit">Save</button><button type="button" id="rDup">Duplicate room</button><button type="button" class="del" id="rDel">Delete room</button><button type="button" id="rCancel">Cancel</button></div></form></dialog>
@@ -1217,6 +1209,5 @@ if(!window.claude||typeof claude.use!=='function')bkInit();aiState(false);
 })();
 }
 </script>
-<footer class="legal"><span>© 2026 Daniel Kong. All rights reserved.</span><span>For legitimate design and documentation of AV systems only. Not intended to be misused for any purpose.</span><button id="bAbout">About, terms &amp; acceptable use</button></footer>
-<script>document.getElementById('bAbout').onclick=()=>document.getElementById('dAbout').showModal();document.getElementById('abClose').onclick=()=>document.getElementById('dAbout').close()</script>
+<footer class="legal"><span>© 2026 Daniel Kong. All rights reserved.</span><span>For legitimate design and documentation of AV systems only. Not intended to be misused for any purpose.</span><a href="about.html" target="_blank">About, terms &amp; acceptable use</a><a href="security.html" target="_blank">Security &amp; privacy</a></footer>
 </body></html>
