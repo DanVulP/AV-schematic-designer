@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cliAHfEQuiQrTjDLUHdQJwEluUy5akjvT4YQGu0xr40=' 'sha256-B1xQu0wBhEoZpUVClxZMwgTaMqb/LNLBNNI65pcoSGc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://api.openai.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cliAHfEQuiQrTjDLUHdQJwEluUy5akjvT4YQGu0xr40=' 'sha256-U78JXqGxT9TwhWc382xD+sYmqFVxVPtoKzcJEK4FyI8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://api.openai.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <!--
 AV Line Diagram Generator (AV Schematic Designer)
 Copyright (c) 2026 Daniel Kong. All rights reserved.
@@ -183,7 +183,7 @@ html:root[data-nbg=bp] .card .ed{color:#f7a8c4}
 <label class="f">Provider</label>
 <div class="seg" role="radiogroup" aria-label="AI provider" id="kProv"><button role="radio" aria-checked="true" data-prov="anthropic">Claude (Anthropic)</button><button role="radio" aria-checked="false" data-prov="openai">ChatGPT (OpenAI)</button></div>
 <label class="f" for="kIn">API key</label><input type="password" id="kIn" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
-<label class="tg" style="font-size:14px"><input type="checkbox" id="kRem"><span>Remember on this device (otherwise it is forgotten when you close the tab)</span></label>
+<label class="tg" style="font-size:14px"><input type="checkbox" id="kRem"><span>Remember on this device for 7 days (otherwise it is forgotten when you close the tab, or after an hour without using the page)</span></label>
 <div class="row"><button class="pri" id="kLink">Link key</button></div>
 <details><summary>How to get a key and link it</summary>
 <p style="margin:8px 0 2px;font-weight:600">Claude (Anthropic)</p><ol>
@@ -198,6 +198,8 @@ html:root[data-nbg=bp] .card .ed{color:#f7a8c4}
 <li>Here, pick ChatGPT (OpenAI), paste the key and choose Link key.</li></ol>
 <p style="margin:8px 0 2px;font-weight:600">Unlinking</p>
 <p class="note" style="margin:0">Choose Unlink key on this page to remove the key from this browser at any time. To stop the key working everywhere, delete it on the same API keys page where you made it.</p></details></div>
+<div id="kChk" hidden><p style="margin:0" id="kChkMsg" role="status"></p>
+<div class="row"><button id="kRetry">Try again</button><button id="kDrop">Unlink key</button></div></div>
 <div id="kOn" hidden><p style="margin:0"><b>Your key is linked.</b> <span id="kInfo"></span></p>
 <label class="f" for="kModel">Model</label><select id="kModel"></select>
 <div class="row"><button id="kUnlink">Unlink key</button></div></div>
@@ -1030,13 +1032,13 @@ $('aiOn').onchange=e=>{prefs.ai=e.target.checked;applyPrefs();toast(prefs.ai?'As
 document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-style]');if(!b||b.dataset.style===prefs.style)return;prefs.style=b.dataset.style;applyPrefs();
  if(proposal||rooms)toast('Style changed. Generate again to use it.')};
 let smp=null,aiCtl=null,proposal=null,rooms=null,fpBlob=null;
-const AIERR={bad_key:'That API key was refused. Check it, or unlink it and link a new one.',no_credit:'Your API account has no credit left, or the key is not allowed to use this model. Check billing on the provider\'s site.',network:'Could not reach the AI provider. Check your connection and try again.',not_granted:'Claude is not allowed on this page. Allow it when the page asks, then try again.',sampling_disabled:'Claude is not available for this account.',rate_limited:'Too many requests just now, or you have reached your usage limit. Try again later.',session_expired:'Sign in to Claude again, then try again.',image_rejected:'That image could not be used. Try a PNG or JPG under 20 MB.',refused:'Claude could not help with that request. Try rewording it.',invalid_json:'The answer came back in the wrong shape. Try again.',empty_completion:'No answer came back. Try a shorter request.',images_unavailable:'Images cannot be sent from this view.',prompt_too_large:'The request is too long. Shorten it and try again.'};
+const AIERR={bad_key:'That API key was refused. Check it, or unlink it and link a new one.',key_expired:'Your key has expired and was removed. Link it again to use the assistant.',no_credit:'Your API account has no credit left, or the key is not allowed to use this model. Check billing on the provider\'s site.',no_access:'The AI provider did not allow this. The key may be limited, or the provider may be blocked on your network or in your country.',network:'Could not reach the AI provider. Check your connection and try again.',not_granted:'Claude is not allowed on this page. Allow it when the page asks, then try again.',sampling_disabled:'Claude is not available for this account.',rate_limited:'Too many requests just now, or you have reached your usage limit. Try again later.',session_expired:'Sign in to Claude again, then try again.',image_rejected:'That image could not be used. Try a PNG or JPG under 20 MB.',refused:'Claude could not help with that request. Try rewording it.',invalid_json:'The answer came back in the wrong shape. Try again.',empty_completion:'No answer came back. Try a shorter request.',images_unavailable:'Images cannot be sent from this view.',prompt_too_large:'The request is too long. Shorten it and try again.'};
 const RULES=`Cable rules: a cable joins two ports whose connector types match one of these pairs: hdmi+hdmi = HDMI, usbc+usbc = USB-C, usba+usbc = USB A-C, usba+usbb = USB B-A, usba+usba = USB A-A (for USB-A hub uplinks only), lan+lan = LAN, aud+aud = Audio. No other pairs exist, so add an extender, encoder or switcher when the connectors differ. Each port takes at most one cable. Video flows from "out" ports to "in" ports. Network devices (codecs, touch panels, ClickShare, AVoIP, Dante, PoE cameras, ceiling mics) connect by LAN to a Generic PoE network switch (8 ports, add a second switch if more are needed). Use Generic displays, laptops, room PCs and projectors where the room needs them. Lightware links: a TPX or TPS transmitter connects straight to its receiver with one LAN (CAT6A) cable, with no switch between them. TPN endpoints (Taurus UCX-TPN transmitters and HDMI-TPN transmitters and receivers) each connect by LAN to a Generic 10G network switch (SDVoE), with one TPN-MMU-X100 whose AV LAN port goes to that 10G switch and whose Control LAN port goes to the ordinary PoE switch; never put a TPN or TPX link on the ordinary PoE switch. TPN endpoints that pair with the MMU: Taurus UCX-TPN transmitters, DCX-3x1-TPN-TX10, HDMI-TPN-TX107, TX107-V2, TX107D, TX207AU2K and TX207DU2K transmitters, and HDMI-TPN-RX107 family receivers. For USB KVM over TPN, pair a TX207AU2K or TX207DU2K (or a Taurus UCX-TPN) with an RX107AU2K, RX107AU2K-SR or RX107DU2K-SR. HDMI-TPN TX107 and RX107 can also be linked directly, point to point.`;
 const catFull=()=>USER().concat(LIB).map(l=>`${l.id} | ${l.brand} ${l.model} | tag ${l.cat} | ports: ${l.ports.map(p=>`${p[0]} [${p[2]==='L'?'in':'out'}, ${p[1]}]`).join('; ')}${l.n?` | note: ${l.n}`:''}`).join('\n');
 const catShort=()=>USER().concat(LIB).map(l=>`${l.id} | ${l.brand} ${l.model}${l.n?' ('+l.n+')':''}`).join('\n');
 function aiState(busy,msg){$('aiBusy').hidden=!busy;if(msg)$('aiMsg').textContent=msg;$('aiGo').disabled=busy||!smp;$('fpGo').disabled=busy||!smp||!fpBlob}
 function aiFail(e){const c=e&&e.code;if(c==='cancelled'){toast('Stopped');return}
- const m=AIERR[c]||'Something went wrong reaching Claude. Try again.';$('aiOut').innerHTML=`<div class="prop"><p class="warn" style="margin:0">${esc(m)}</p></div>`;
+ const m=AIERR[c]||'Something went wrong reaching Claude. Try again.';$('aiOut').innerHTML=`<div class="prop"><p class="warn" style="margin:0">${esc(m)}</p></div>`;if(c==='bad_key'&&bk)bkDrop('',bk);
  if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(c)){smp=null;aiOff(m)}}
 function aiOff(m){$('aiOff').hidden=false;$('aiOff').textContent=m;$('aiGo').disabled=true;$('fpGo').disabled=true}
 $('aiStop').onclick=()=>aiCtl&&aiCtl.abort();
@@ -1076,11 +1078,20 @@ $('logClr').onclick=async()=>{const b=$('logClr');if(!b.dataset.sure){b.dataset.
  if(!bad)DBL=DBL&&[];logUI();toast(bad?'Cleared in this browser. Some shared entries could not be removed.':'Log cleared')};
 
 // bring your own API key (pages opened outside claude.ai)
-const BKEY='avlg-aikey',PROV={anthropic:{name:'Claude (Anthropic)',ph:'sk-ant-…',max:5242880},openai:{name:'ChatGPT (OpenAI)',ph:'sk-…',max:20971520}};
-let bk=null,kProv='anthropic';
-function bkLoad(){for(const st of[sessionStorage,localStorage]){try{const o=JSON.parse(st.getItem(BKEY));if(o&&PROV[o.p]&&typeof o.k==='string'&&o.k)return o}catch(e){}}return null}
+const BKEY='avlg-aikey',PROV={anthropic:{name:'Claude (Anthropic)',ph:'sk-ant-…',re:/^sk-ant-[\w-]{20,300}$/,max:5242880},openai:{name:'ChatGPT (OpenAI)',ph:'sk-…',re:/^sk-(?!ant-)[\w-]{20,300}$/,max:20971520}};
+// a remembered key lasts KEEP after linking; a key for this tab only lasts IDLE after the page was last used
+const KEEP=7*864e5,IDLE=36e5;
+let bk=null,kProv='anthropic',kSeq=0;
+const bkOk=o=>!!o&&typeof o==='object'&&Object.hasOwn(PROV,o.p)&&typeof o.k==='string'&&PROV[o.p].re.test(o.k);
+const bkOld=o=>{const n=Date.now(),t=o.rem?o.at:o.use,max=o.rem?KEEP:IDLE;return!(t<=n+6e4&&n-t<max)};
+function bkLoad(){let old=false;for(const st of[sessionStorage,localStorage]){try{const v=st.getItem(BKEY);if(!v)continue;let o=null;try{o=JSON.parse(v)}catch(e){}
+  if(bkOk(o)){o.rem=st===localStorage;o.m=typeof o.m==='string'?o.m:'';
+   if(o.at===undefined&&o.use===undefined){o.at=o.use=Date.now();st.setItem(BKEY,JSON.stringify(o))} // saved before keys had an expiry: start the clock now
+   if(!bkOld(o))return o;old=true}
+  st.removeItem(BKEY)}catch(e){}}
+ if(old)toast('Your saved key has expired and was removed. Link it again to use the assistant.');return null}
 function bkStore(o,rem){try{sessionStorage.removeItem(BKEY);localStorage.removeItem(BKEY)}catch(e){}if(!o)return;try{(rem?localStorage:sessionStorage).setItem(BKEY,JSON.stringify(o))}catch(e){}}
-const AERR=(st,body)=>{const m=String(body&&body.error&&(body.error.message||body.error.type)||'');if(st===401||st===403)return'bad_key';if(st===429)return/quota|credit|billing/i.test(m)?'no_credit':'rate_limited';if(st===402||/credit|billing|quota/i.test(m))return'no_credit';if(st===413)return'prompt_too_large';return'provider_error'};
+const AERR=(st,body)=>{const m=String(body&&body.error&&(body.error.message||body.error.type)||'');if(st===401)return'bad_key';if(st===403)return'no_access';if(st===429)return/quota|credit|billing/i.test(m)?'no_credit':'rate_limited';if(st===402||/credit|billing|quota/i.test(m))return'no_credit';if(st===413)return'prompt_too_large';return'provider_error'};
 async function bkFetch(url,init,signal){let r;try{r=await fetch(url,{...init,signal})}catch(e){if(signal&&signal.aborted)throw{code:'cancelled'};throw{code:'network'}}
  let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const c=AERR(r.status,j);throw{code:c,message:String(j&&j.error&&j.error.message||'')}}return j}
 const hdr=o=>o.p==='anthropic'?{'x-api-key':o.k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'}:{'authorization':'Bearer '+o.k,'content-type':'application/json'};
@@ -1093,30 +1104,46 @@ function bkPick(o,L){if(o.p==='anthropic'){const s=L.find(m=>/sonnet/i.test(m.id
 const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result));f.onerror=()=>rej({code:'image_rejected'});f.readAsDataURL(blob)});
 function pullJSON(t){t=String(t||'').trim();const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f)t=f[1];const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw{code:t?'invalid_json':'empty_completion'};try{return JSON.parse(t.slice(a,b+1))}catch(e){throw{code:'invalid_json'}}}
 function bkSampler(o){return{limits:async()=>({images:{mediaTypes:['image/png','image/jpeg','image/webp','image/gif'],maxInputBytes:PROV[o.p].max}}),
- json:async(prompt,opt={})=>{const imgs=[];for(const im of(opt.images||[]))imgs.push(await b64(im));
+ json:async(prompt,opt={})=>{if(bkStale())throw{code:'key_expired'};const imgs=[];for(const im of(opt.images||[]))imgs.push(await b64(im));
   if(o.p==='anthropic'){const content=imgs.map(u=>{const m=u.match(/^data:([^;]+);base64,(.*)$/);return{type:'image',source:{type:'base64',media_type:m[1],data:m[2]}}}).concat([{type:'text',text:prompt}]);
    const j=await bkFetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:hdr(o),body:JSON.stringify({model:o.m,max_tokens:8000,messages:[{role:'user',content}]})},opt.signal);
    if(j&&j.stop_reason==='refusal')throw{code:'refused'};return pullJSON((j&&j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''))}
   const content=[{type:'input_text',text:prompt}].concat(imgs.map(u=>({type:'input_image',image_url:u})));
-  const j=await bkFetch('https://api.openai.com/v1/responses',{method:'POST',headers:hdr(o),body:JSON.stringify({model:o.m,input:[{role:'user',content}]})},opt.signal);
+  const j=await bkFetch('https://api.openai.com/v1/responses',{method:'POST',headers:hdr(o),body:JSON.stringify({model:o.m,store:false,input:[{role:'user',content}]})},opt.signal);
   const t=(j&&typeof j.output_text==='string')?j.output_text:(j&&j.output||[]).flatMap(x=>x.content||[]).filter(c=>c.type==='output_text').map(c=>c.text).join('');
   if(!t&&(j&&j.output||[]).some(x=>(x.content||[]).some(c=>c.type==='refusal')))throw{code:'refused'};return pullJSON(t)}}}
 function bkProv(p){kProv=p;document.querySelectorAll('[data-prov]').forEach(b=>b.setAttribute('aria-checked',b.dataset.prov===p));$('kIn').placeholder=PROV[p].ph}
-async function bkUse(o,L){bk=o;smp=bkSampler(o);$('kForm').hidden=true;$('kOn').hidden=false;$('aiOff').hidden=true;$('aiLog').hidden=false;logUI();
- $('kInfo').textContent=`${PROV[o.p].name} key ending ${o.k.slice(-4)}, ${o.rem?'remembered on this device':'forgotten when you close this tab'}.`;
+async function bkUse(o,L){bk=o;smp=bkSampler(o);bkShow('kOn');$('aiOff').hidden=true;$('aiLog').hidden=false;logUI();
+ $('kInfo').textContent=`${PROV[o.p].name} key ending ${o.k.slice(-4)}, ${o.rem?'remembered on this device until '+when(o.at+KEEP):'forgotten when you close this tab or leave the page unused for an hour'}.`;
  const sel=$('kModel');sel.innerHTML='';(L&&L.length?L:[{id:o.m,n:o.m}]).forEach(m=>{const x=document.createElement('option');x.value=m.id;x.textContent=m.n&&m.n!==m.id?m.n+' ('+m.id+')':m.id;sel.appendChild(x)});sel.value=o.m;
  $('fpFile').disabled=false;$('fpDrop').querySelector('b').textContent='Choose a floor plan image';$('fpFile').accept='image/png,image/jpeg,image/webp,image/gif';aiState(false)}
+// automatic saves and removals touch only this key's own copy, never one linked in another tab
+const bkSt=o=>o.rem?localStorage:sessionStorage;
+function bkKeep(o){try{bkSt(o).setItem(BKEY,JSON.stringify(o))}catch(e){}}
+function bkForget(o){try{const c=JSON.parse(bkSt(o).getItem(BKEY));if(c&&c.k===o.k&&c.at===o.at)bkSt(o).removeItem(BKEY)}catch(e){}}
+function bkShow(id){['kForm','kChk','kOn'].forEach(x=>$(x).hidden=x!==id)}
+function bkDrop(msg,o){kSeq++;if(o)bkForget(o);else bkStore(null);bk=null;smp=null;if(aiCtl)aiCtl.abort();bkShow('kForm');$('kIn').value='';aiState(false);$('fpFile').disabled=true;if(msg)toast(msg)}
+function bkStale(){if(!bk||!bkOld(bk))return false;bkDrop(AIERR.key_expired,bk);return true}
+// a saved key counts as linked only after the provider accepts it again
+async function bkCheck(){const o=bkLoad();if(!o){bkShow('kForm');return}
+ const n=++kSeq;bkShow('kChk');$('kChkMsg').textContent='Checking your saved key…';$('kRetry').hidden=true;
+ try{const L=await bkModels(o);if(n!==kSeq)return;if(!L.some(m=>m.id===o.m))o.m=bkPick(o,L);if(!o.m)throw{code:'no_model'};o.use=Date.now();bkKeep(o);await bkUse(o,L)}
+ catch(e){if(n!==kSeq)return;const c=e&&e.code;if(c==='bad_key'){bkDrop('Your saved key was refused, so it was removed from this browser.',o);return}
+  $('kChkMsg').textContent='Your saved key could not be checked. '+(c==='no_model'?'It cannot use any suitable model.':AIERR[c]||'Try again.');$('kRetry').hidden=false}}
 function bkInit(){$('byok').hidden=false;bkProv('anthropic');
  $('kProv').onclick=e=>{const b=e.target.closest('[data-prov]');if(b)bkProv(b.dataset.prov)};
  $('kLink').onclick=async()=>{const k=$('kIn').value.trim();if(!k){toast('Paste your API key first');$('kIn').focus();return}
   if(kProv==='anthropic'&&!k.startsWith('sk-ant-')&&k.startsWith('sk-')){toast('That looks like an OpenAI key. Pick ChatGPT (OpenAI) instead.');return}
   if(kProv==='openai'&&k.startsWith('sk-ant-')){toast('That looks like a Claude key. Pick Claude (Anthropic) instead.');return}
-  const b=$('kLink');b.disabled=true;b.textContent='Checking the key…';const o={p:kProv,k,rem:$('kRem').checked,m:''};
+  if(!PROV[kProv].re.test(k)){toast(`That does not look like a ${PROV[kProv].name} API key, so it was not sent. Copy the whole key; it starts with ${kProv==='anthropic'?'sk-ant-':'sk-'}.`);return}
+  const b=$('kLink');b.disabled=true;b.textContent='Checking the key…';const o={p:kProv,k,rem:$('kRem').checked,m:'',at:Date.now(),use:Date.now()};
   try{const L=await bkModels(o);o.m=bkPick(o,L);if(!o.m)throw{code:'no_model'};bkStore(o,o.rem);$('kIn').value='';await bkUse(o,L);toast('Key linked. The assistant is ready.')}
   catch(e){const c=e&&e.code;toast(c==='no_model'?'That key cannot use any suitable model.':AIERR[c]||'The key could not be checked. Try again.')}finally{b.disabled=false;b.textContent='Link key'}};
  $('kModel').onchange=e=>{if(!bk)return;bk.m=e.target.value;bkStore(bk,bk.rem);smp=bkSampler(bk)};
- $('kUnlink').onclick=()=>{bkStore(null);bk=null;smp=null;if(aiCtl)aiCtl.abort();$('kOn').hidden=true;$('kForm').hidden=false;$('kIn').value='';aiState(false);$('fpFile').disabled=true;toast('Key unlinked and removed from this browser.')};
- $('fpFile').disabled=true;const o=bkLoad();if(o){if(!o.m)o.m=o.p==='anthropic'?'claude-sonnet-5-5':'';if(o.m)bkUse(o,null);bkModels(o).then(L=>{if(bk===o){if(!o.m)o.m=bkPick(o,L);bkUse(o,L)}}).catch(e=>{if(e&&e.code==='bad_key')toast(AIERR.bad_key)})}}
+ $('kUnlink').onclick=$('kDrop').onclick=()=>bkDrop('Key unlinked and removed from this browser.');$('kRetry').onclick=bkCheck;
+ const used=()=>{if(!bk||bkStale()||bk.rem)return;const n=Date.now();if(n-bk.use>6e4){bk.use=n;bkKeep(bk)}};
+ ['pointerdown','keydown'].forEach(t=>addEventListener(t,used,true));document.addEventListener('visibilitychange',bkStale);setInterval(bkStale,6e4);
+ $('fpFile').disabled=true;bkCheck()}
 
 async function generate(request,picks){
  if(!smp||!prefs.ai)return;aiCtl=new AbortController();aiState(true,'Designing the room. This can take up to a minute.');$('aiOut').innerHTML='';const lg=logStart(picks?'room':'desc',request);
