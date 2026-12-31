@@ -150,7 +150,7 @@ html:root[data-nbg=bp] .card .ed{color:#f7a8c4}
 .pick small{display:block;color:var(--mute);font-size:12.5px}
 .aihead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 .tg{display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:500;cursor:pointer;min-height:44px}
-.tg input{appearance:none;-webkit-appearance:none;width:46px;height:28px;min-height:0;padding:0;border-radius:999px;background:var(--line);border:0;position:relative;cursor:pointer;transition:background .2s}
+.tg input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;min-height:0;margin:0;padding:0;border-radius:999px;background:var(--line);border:0;position:relative;cursor:pointer;transition:background .2s}
 .tg input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
 .tg input:checked{background:var(--co)}.tg input:checked::after{transform:translateX(18px)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--pan)}
@@ -183,7 +183,8 @@ html:root[data-nbg=bp] .card .ed{color:#f7a8c4}
 <label class="f">Provider</label>
 <div class="seg" role="radiogroup" aria-label="AI provider" id="kProv"><button role="radio" aria-checked="true" data-prov="anthropic">Claude (Anthropic)</button><button role="radio" aria-checked="false" data-prov="openai">ChatGPT (OpenAI)</button></div>
 <label class="f" for="kIn">API key</label><input type="password" id="kIn" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
-<label class="tg" style="font-size:14px"><input type="checkbox" id="kRem"><span>Remember on this device for 7 days (otherwise it is forgotten when you close the tab, or after an hour without using the page)</span></label>
+<label class="tg" style="font-size:14px"><input type="checkbox" id="kRem"><span>Remember on this device for 7 days</span></label>
+<p class="note" style="margin:0">If this is off, the key is forgotten when you close the tab or leave the page unused for an hour.</p>
 <div class="row"><button class="pri" id="kLink">Link key</button></div>
 <details><summary>How to get a key and link it</summary>
 <p style="margin:8px 0 2px;font-weight:600">Claude (Anthropic)</p><ol>
